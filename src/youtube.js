@@ -8,11 +8,13 @@ const HEADERS = {
 const SEARCH_CACHE_MS = 5 * 60 * 1000;
 const MIN_REQUEST_GAP_MS = 500;
 const DEFAULT_COOLDOWN_MS = 2 * 60 * 1000;
+const MAX_COOLDOWN_MS = 60 * 60 * 1000;
 const searchCache = new Map();
 const searchInFlight = new Map();
 let requestTail = Promise.resolve();
 let nextRequestAt = 0;
 let cooldownUntil = 0;
+let consecutiveRateLimits = 0;
 
 export class YouTubeRateLimitError extends Error {
   constructor() {
@@ -136,15 +138,25 @@ async function getText(url, timeoutMs = 10000) {
     }
 
     if (response.status === 429) {
+      consecutiveRateLimits++;
+      const backoffMs = Math.min(
+        DEFAULT_COOLDOWN_MS * (2 ** (consecutiveRateLimits - 1)),
+        MAX_COOLDOWN_MS
+      );
       const retryAfter = response.headers.get('retry-after')?.trim() || '';
       const seconds = Number(retryAfter);
       const retryAt = retryAfter && Number.isFinite(seconds)
         ? Date.now() + Math.max(1, seconds) * 1000
         : Date.parse(retryAfter);
-      cooldownUntil = Math.max(cooldownUntil, Number.isFinite(retryAt) ? retryAt : Date.now() + DEFAULT_COOLDOWN_MS);
+      cooldownUntil = Math.max(
+        cooldownUntil,
+        Date.now() + backoffMs,
+        Number.isFinite(retryAt) ? retryAt : 0
+      );
       throw new YouTubeRateLimitError();
     }
     if (!response.ok) throw new Error('HTTP ' + response.status);
+    consecutiveRateLimits = 0;
     return await response.text();
   } finally {
     release();
