@@ -74,28 +74,7 @@
             <button class="btn big danger" id="dSkip">⏭ Skip</button>
             <div class="vol"><span>🔊</span><input type="range" min="0" max="100" id="dVol"><b id="dVolV">80</b></div>
           </div>
-          <div class="row lyr-row">
-            <label class="switch"><input type="checkbox" id="dAccept"><span></span> Nhận bài oder mới</label>
-            <div class="lyr-adj" id="lyrAdj">
-              <span class="muted" id="lyrInfo">Lời:</span>
-              <button class="ib t" data-off="-1" title="Lời đang chạy chậm hơn nhạc">« 1s</button>
-              <button class="ib t" data-off="-0.3">‹ 0.3</button>
-              <b id="lyrOff">0.0s</b>
-              <button class="ib t" data-off="0.3">0.3 ›</button>
-              <button class="ib t" data-off="1" title="Lời đang chạy nhanh hơn nhạc">1s »</button>
-            </div>
-            <div class="lyr-adj" title="Tăng số này để lời hiện muộn hơn trên mọi bài, bù cho tiếng nhạc lên LIVE bị trễ">
-              <span class="muted">Chỉnh sub mọi bài:</span>
-              <button class="ib t" data-global-off="-0.1">−</button>
-              <button class="ib t" data-global-off="-0.5" title="Làm sub hiện sớm hơn trên tất cả bài 0,5 giây">−0.5s</button>
-              <button class="ib t" data-global-off="-1" title="Làm sub hiện sớm hơn trên tất cả bài 1 giây">−1s</button>
-              <b id="lyrOutputOff">0.0s</b>
-              <button class="ib t" data-global-off="0.5" title="Làm lời hiện muộn hơn trên tất cả bài 0,5 giây">+0.5s</button>
-              <button class="ib t" data-global-off="1" title="Làm lời hiện muộn hơn trên tất cả bài 1 giây">+1s</button>
-              <button class="ib t" data-global-off="0.1">+</button>
-              <button class="ib t" data-global-reset title="Đặt lại">↺</button>
-            </div>
-          </div>
+          <div class="row"><label class="switch"><input type="checkbox" id="dAccept"><span></span> Nhận bài oder mới</label></div>
         </div>
       </div>
 
@@ -104,9 +83,10 @@
           <div class="card">
             <h3>➕ Thêm bài (chủ phòng)</h3>
             <form class="row" id="searchForm">
-              <input class="grow" id="searchQ" placeholder="Tên bài hoặc link YouTube…" autocomplete="off">
+              <input class="grow" id="searchQ" placeholder="Tên bài + tác giả hoặc link YouTube…" autocomplete="off">
               <button class="btn primary">Tìm</button>
             </form>
+            <p class="hint">Tìm theo tên bài và tác giả, chọn đúng video YouTube để phát trực tiếp.</p>
             <ul class="results" id="results"></ul>
           </div>
 
@@ -210,7 +190,6 @@
             <div class="field"><label>Độ dài bài tối đa người xem được oder (phút)</label><input type="number" min="1" data-path="maxDurationMin" data-type="num"></div>
             <div class="field"><label>Thời gian chờ giữa 2 lần oder (giây)</label><input type="number" min="0" data-path="userCooldownSec" data-type="num"></div>
             <div class="field"><label>Số phiếu !skip để bỏ bài</label><input type="number" min="1" data-path="voteSkipNeeded" data-type="num"></div>
-            <div class="field"><label>Thêm chữ khi tìm YouTube (vd: <code>lyrics</code>)</label><input data-path="searchSuffix"></div>
           </div>
           <label class="check"><input type="checkbox" data-path="blockDuplicates" data-type="bool"> Không nhận bài trùng với bài đang có</label>
           <div class="field"><label>Bài vừa phát: chưa cho oder lại trong (phút, 0 = tắt)</label><input type="number" min="0" data-path="recentBlockMin" data-type="num"></div>
@@ -246,7 +225,7 @@
         <div class="col">
           <div class="card">
             <h3>🪶 Chế độ nhẹ cho máy</h3>
-            <p class="hint">Tắt nền động, hạt bay, hình MV, tim bay và rạp ghế để giảm tải cho OBS. Nhạc, lời bài hát và danh sách chờ vẫn hoạt động.</p>
+            <p class="hint">Tắt nền động, hạt bay, tim bay và rạp ghế để giảm tải cho OBS. Video YouTube và danh sách chờ vẫn hoạt động.</p>
             <button class="btn primary" id="lowPower">🪶 Bật chế độ nhẹ</button>
           </div>
           <div class="card">
@@ -268,8 +247,6 @@
                 <option value="cover">💿 Ảnh bài hát — ảnh bìa mờ + tia sáng</option>
               </select></div>
               <div class="field"><label>Độ sáng nền động (<span id="bgiV">85</span>%)</label><input type="range" min="0.2" max="1" step="0.05" data-path="overlay.bgIntensity" data-type="num"></div>
-              <div class="field"><label>Kiểu lời bài hát</label><select data-path="overlay.lyricStyle"><option value="code">Kiểu code (như &lt;p class="verse"&gt;)</option><option value="karaoke">Karaoke chữ to</option></select></div>
-              <div class="field"><label>Video MV</label><select data-path="overlay.videoMode"><option value="background">Nền mờ phía sau lời</option><option value="pip">Khung nhỏ ở góc</option><option value="off">Ẩn (chỉ nghe tiếng)</option></select></div>
               <div class="field"><label>Mục tiêu tim</label><input type="number" min="1" data-path="overlay.likeGoal" data-type="num"></div>
               <div class="field"><label>Màu chính</label><input type="color" data-path="overlay.accent"></div>
               <div class="field"><label>Màu phụ</label><input type="color" data-path="overlay.accent2"></div>
@@ -279,7 +256,6 @@
               <div class="field"><label>Dòng chữ lớn khi đang nhận bài</label><input data-path="overlay.openText"></div>
               <div class="field"><label>Dòng chữ lớn khi ngưng nhận bài</label><input data-path="overlay.closedText"></div>
               <div class="field"><label>Bài ví dụ trong khung “Cách oder” (vd: Nơi này có anh - Sơn Tùng)</label><input data-path="overlay.guideExample"></div>
-              <div class="field"><label>Tên file trên khung lời</label><input data-path="overlay.fileName"></div>
             </div>
             <div class="checks">
               <label class="check"><input type="checkbox" data-path="overlay.showQueue" data-type="bool"> Danh sách chờ</label>
@@ -309,7 +285,7 @@
           <p class="hint">Khi hàng chờ trống sẽ phát ngẫu nhiên từ danh sách này để live không bị im lặng.</p>
           <label class="check"><input type="checkbox" data-path="useBackup" data-type="bool"> Bật nhạc dự phòng</label>
           <label class="check"><input type="checkbox" data-path="interruptBackup" data-type="bool"> Có người oder thì dừng nhạc dự phòng và phát bài oder ngay</label>
-          <form class="row mt" id="bSearchForm"><input class="grow" id="bSearchQ" placeholder="Tìm bài để thêm…"><button class="btn primary">Tìm</button></form>
+          <form class="row mt" id="bSearchForm"><input class="grow" id="bSearchQ" placeholder="Tên bài + tác giả hoặc link YouTube…"><button class="btn primary">Tìm</button></form>
           <ul class="results" id="bResults"></ul>
         </div>
         <div class="card">

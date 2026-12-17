@@ -1,7 +1,7 @@
 // Bộ xử lý chính: hàng chờ, lệnh chat, quà tặng, vote skip, nhạc dự phòng, thống kê
 import { EventEmitter } from 'node:events';
 import crypto from 'node:crypto';
-import { searchYouTube, getVideoInfo, getYouTubeCaptions, parseYouTubeId, thumb, YouTubeRateLimitError } from './youtube.js';
+import { searchYouTube, parseYouTubeId, thumb } from './youtube.js';
 import { cleanTitle, normText } from './lyrics.js';
 import { DEFAULT_SETTINGS, mergeDeep, migrateSettings } from './defaults.js';
 import { DEFAULT_GIFTS } from './gifts.js';
@@ -21,9 +21,20 @@ export class Engine extends EventEmitter {
     this.store = store;
     const { settings: saved, migrated } = migrateSettings(store.load('settings', {}));
     this.settings = mergeDeep(structuredClone(DEFAULT_SETTINGS), saved);
-    delete this.settings.overlay.showVideo;
-    delete this.settings.overlay.showLeaderboard;
-    if (migrated) this.saveSettings();
+    let settingsChanged = false;
+    for (const key of ['showVideo', 'showLeaderboard', 'lyricStyle', 'videoMode', 'fileName']) {
+      if (key in this.settings.overlay) {
+        delete this.settings.overlay[key];
+        settingsChanged = true;
+      }
+    }
+    for (const key of ['searchSuffix', 'lyricOutputOffset']) {
+      if (key in this.settings) {
+        delete this.settings[key];
+        settingsChanged = true;
+      }
+    }
+    if (migrated || settingsChanged) this.saveSettings();
     const s = store.load('session', {});
     this.current = s.current || null;
     this.queue = Array.isArray(s.queue) ? s.queue : [];
@@ -35,19 +46,16 @@ export class Engine extends EventEmitter {
     const gm = new Map();
     for (const g of [...DEFAULT_GIFTS, ...(store.load('gifts', []) || [])]) if (g?.name) gm.set(String(g.id || g.name), g);
     this.giftList = [...gm.values()].sort((a, b) => a.coins - b.coins);
-    this.lyricOffsets = store.load('lyric-offsets', {}); // videoId -> giây (lời sớm/trễ)
     this.paused = false;
     this.position = 0;
     this.skipVotes = new Set();
     this.pending = new Map();      // số lượt tìm bài đang chạy theo user
     this.lastRequestAt = new Map();
-    this.lyrics = new Map();       // videoId -> {status, data}
     this.backupRecent = [];
     this.hasPlayer = false;
     this.playerInfo = null; // overlay đang phát tiếng: { obs, blocked, count }
     this.tiktok = { status: 'disconnected', username: '', viewers: 0, error: '' };
     this.likeGoalHit = Math.floor(this.stats.likes / Math.max(1, this.settings.overlay.likeGoal));
-    if (this.current) this.ensureLyrics(this.current);
     // ghế khán giả (chỉ giữ trong phiên chạy, khởi động lại là ghế trống)
     this.seats = new Seats({
       settings: () => this.settings.seats,
@@ -126,11 +134,8 @@ export class Engine extends EventEmitter {
 
   snapshot() {
     const cur = this.current;
-    const ly = cur ? this.lyrics.get(cur.videoId) : null;
     return {
       current: this.pub(cur),
-      lyrics: cur ? { status: ly?.status || 'loading', data: ly?.data || null, offset: this.lyricOffsets[cur.videoId] || 0 } : null,
-      lyricOutputOffset: Number(this.settings.lyricOutputOffset) || 0,
       queue: this.queue.map((s) => this.pub(s)),
       paused: this.paused,
       volume: this.volume,
@@ -155,8 +160,8 @@ export class Engine extends EventEmitter {
     };
   }
 
-  // ---------------------------------------------------------------- lyrics
-  // Tên hiển thị gọn: bỏ "(Official MV)", "| Lyrics"...; có lời bài hát thì dùng tên chuẩn
+  // ---------------------------------------------------------------- video display
+  // Rút gọn tên video và tách tác giả khi tiêu đề có định dạng "Tác giả - Bài hát".
   decorate(song) {
     if (!song) return song;
     const clean = cleanTitle(song.title) || song.title;
@@ -168,14 +173,10 @@ export class Engine extends EventEmitter {
       if (hit(parts[1]) && !hit(parts[0])) { name = parts[0]; artist = parts[1]; } // "Tên bài - Ca sĩ"
       else { artist = parts[0]; name = parts[1]; }                                // "Ca sĩ - Tên bài"
     }
-    // tên bài + ca sĩ chuẩn từ kho lời bài hát (lời đã tải, hoặc bản khớp độ dài lúc tìm bài)
-    const ly = this.lyrics.get(song.videoId)?.data;
-    for (const m of [ly, song.meta]) {
-      if (m?.track && normText(m.track) !== normText(m.artist) && normText(clean).includes(normText(m.track))) {
-        name = m.track;
-        if (m.artist) artist = this.tidyArtist(m.artist, song.title + ' ' + song.author) || artist;
-        break;
-      }
+    const meta = song.meta;
+    if (meta?.track && normText(meta.track) !== normText(meta.artist) && normText(clean).includes(normText(meta.track))) {
+      name = meta.track;
+      if (meta.artist) artist = this.tidyArtist(meta.artist, song.title + ' ' + song.author) || artist;
     }
     song.name = name;
     song.artist = artist;
@@ -191,25 +192,6 @@ export class Engine extends EventEmitter {
     return (inTitle.length ? inTitle : names).slice(0, 2).join(', ');
   }
 
-  ensureLyrics(song) {
-    if (!song) return;
-    this.decorate(song);
-    if (this.lyrics.has(song.videoId)) return;
-    this.lyrics.set(song.videoId, { status: 'loading', data: null });
-    getYouTubeCaptions(song.videoId)
-      .catch(() => null)
-      .then((captions) => captions?.lines?.length
-        ? { synced: captions.lines, source: 'youtube', language: captions.language }
-        : null)
-      .then((data) => this.lyrics.set(song.videoId, { status: data ? 'found' : 'none', data }))
-      .catch(() => this.lyrics.set(song.videoId, { status: 'none', data: null }))
-      .finally(() => {
-        if (this.lyrics.size > 80) this.lyrics.delete(this.lyrics.keys().next().value);
-        for (const s of [this.current, ...this.queue]) if (s?.videoId === song.videoId) this.decorate(s);
-        this.changed();
-      });
-  }
-
   // ---------------------------------------------------------------- playback
   startSong(song) {
     this.current = song;
@@ -219,8 +201,6 @@ export class Engine extends EventEmitter {
     if (song) {
       song.startedAt = Date.now();
       this.stats.played++;
-      this.ensureLyrics(song);
-      if (this.queue[0]) this.ensureLyrics(this.queue[0]);
       this.fx({ type: 'nowPlaying', song: this.pub(song) });
       this.log(`▶ Đang phát: ${song.title}${song.requester ? ' — oder bởi @' + song.requester.uniqueId : ''}`);
     }
@@ -319,26 +299,9 @@ export class Engine extends EventEmitter {
     const tooLong = `Bài dài hơn ${lim} phút — chọn bài ngắn hơn nhé`;
     const id = parseYouTubeId(query);
     if (id) {
-      const info = await getVideoInfo(id);
-      if (!info.playable) throw new Error('Video không phát được: ' + (info.reason || 'bị chặn'));
-      if (!info.playableInEmbed) throw new Error('Video này không cho phát nhúng');
-      if (info.isLive) throw new Error('Không nhận video đang livestream');
-      if (info.duration > maxDur) throw new Error(tooLong);
-      const captions = await getYouTubeCaptions(id, info.captionTracks).catch(() => null);
-      return { ...info, captions, captionsLoaded: true, alternates: [] };
+      return { videoId: id, title: `YouTube video ${id}`, author: '', duration: 0, thumbnail: thumb(id), alternates: [] };
     }
-    const q = (query + ' ' + (this.settings.searchSuffix || '')).trim();
-    const searches = [q];
-    if (!/\blyrics?\b/i.test(q)) searches.push((query + ' lyrics').trim());
-    const searchAttempts = await Promise.allSettled(searches.map((term) => searchYouTube(term, 10)));
-    const resultSets = searchAttempts.filter((x) => x.status === 'fulfilled').map((x) => x.value);
-    if (!resultSets.length) {
-      const limited = searchAttempts.find((x) => x.status === 'rejected' && x.reason instanceof YouTubeRateLimitError);
-      if (limited) throw limited.reason;
-      throw new Error('Không đọc được kết quả tìm kiếm YouTube');
-    }
-    const seenResults = new Set();
-    const results = resultSets.flat().filter((r) => r.videoId && !seenResults.has(r.videoId) && seenResults.add(r.videoId));
+    const results = await searchYouTube(query, 10);
     const qn = normText(query);
     const qWords = qn.split(' ').filter((w) => w.length > 1);
     const relevance = (c) => {
@@ -363,43 +326,12 @@ export class Engine extends EventEmitter {
       if (all.some((r) => r.duration > maxDur && near(r))) throw new Error(tooLong);
       throw new Error('Không tìm thấy bài phù hợp');
     }
-    // Ưu tiên video lyric, sau đó thử các kết quả khác để tìm bản có caption YouTube.
     candidates = [...candidates.filter((c) => !unwanted(c)), ...candidates.filter(unwanted)];
-    candidates.sort((a, b) => Number(/\blyrics?\b/i.test(b.title)) - Number(/\blyrics?\b/i.test(a.title)));
-    const checks = await Promise.allSettled(candidates.slice(0, 6).map(async (candidate, index) => {
-      const info = await getVideoInfo(candidate.videoId);
-      if (!info.playable || !info.playableInEmbed || (info.duration && info.duration > maxDur)) return null;
-      const captions = await getYouTubeCaptions(candidate.videoId, info.captionTracks).catch((error) => {
-        if (error instanceof YouTubeRateLimitError) throw error;
-        return null;
-      });
-      return { candidate, index, info, captions };
-    }));
-    const checked = checks.map((x) => x.status === 'fulfilled' ? x.value : null);
-    const withCaptions = checked.find((x) => x?.captions?.lines?.length);
-    if (!withCaptions) {
-      const playable = checked.find(Boolean);
-      if (playable) {
-        return { ...playable.candidate, duration: playable.info.duration || playable.candidate.duration, captionsLoaded: true, alternates: [] };
-      }
-      const limited = checks.find((x) => x.status === 'rejected' && x.reason instanceof YouTubeRateLimitError);
-      if (limited) throw limited.reason;
-      throw new Error('Các video tìm được không phát được hoặc không cho nhúng');
-    }
-    const { candidate, info, captions } = withCaptions;
-    const captionAlternates = checked.filter((x) => x?.captions?.lines?.length && x.candidate.videoId !== candidate.videoId).slice(0, 3);
-    return {
-      ...candidate,
-      duration: info.duration || candidate.duration,
-      meta: null,
-      captions,
-      captionsLoaded: true,
-      alternates: captionAlternates.map((x) => x.candidate.videoId),
-      captionAlternates: captionAlternates.map((x) => ({ videoId: x.candidate.videoId, captions: x.captions }))
-    };
+    const selected = candidates[0];
+    return { ...selected, thumbnail: selected.thumbnail || thumb(selected.videoId), alternates: [] };
   }
 
-  async request(user, query, source = 'chat', mode = 'queue') {
+  async request(user, query, source = 'chat', mode = 'queue', selectedSong = null) {
     query = String(query || '').trim().slice(0, 200);
     if (!query) return this.reject(user, `Gõ ${this.settings.commands.request[0] || '!sr'} + tên bài nhé`);
     const isHost = source !== 'chat' || !!user.isHost;
@@ -444,7 +376,9 @@ export class Engine extends EventEmitter {
     let found;
     try {
       // chủ phòng thêm bài từ trang điều khiển thì không bị giới hạn độ dài của người xem
-      found = await this.resolveSong(query, isHost ? Math.max(60, Number(s.maxDurationMin) || 0) : s.maxDurationMin);
+      found = selectedSong?.videoId
+        ? selectedSong
+        : await this.resolveSong(query, isHost ? Math.max(60, Number(s.maxDurationMin) || 0) : s.maxDurationMin);
     } catch (e) {
       return this.reject(user, e.message || 'Lỗi tìm bài');
     } finally {
@@ -483,20 +417,9 @@ export class Engine extends EventEmitter {
       meta: found.meta || null,
       alternates: found.alternates || []
     };
+    this.decorate(song);
     this.lastRequestAt.set(user.uniqueId, Date.now());
     this.stats.requests++;
-    if (found.captionsLoaded) {
-      const captions = found.captions;
-      const data = captions?.lines?.length
-        ? { synced: captions.lines, source: 'youtube', language: captions.language }
-        : null;
-      this.lyrics.set(song.videoId, { status: data ? 'found' : 'none', data });
-    }
-    for (const alt of found.captionAlternates || []) {
-      if (alt.videoId && alt.captions?.lines?.length) this.lyrics.set(alt.videoId, { status: 'found', data: { synced: alt.captions.lines, source: 'youtube', language: alt.captions.language } });
-    }
-    this.ensureLyrics(song);
-
     // dùng lượt quà đã tặng trước (nếu có)
     const cr = this.credits[user.uniqueId];
     if (mode === 'queue' && cr?.playnow > 0) { cr.playnow--; mode = 'now'; this.cleanCredits(user.uniqueId); }
@@ -752,9 +675,6 @@ export class Engine extends EventEmitter {
       this.current.duration = 0;
       this.position = 0;
       this.changed();
-      getVideoInfo(alt).then((info) => {
-        if (this.current?.videoId === alt) { this.current.title = info.title || this.current.title; this.current.author = info.author || this.current.author; this.current.duration = info.duration; this.ensureLyrics(this.current); this.changed(); }
-      }).catch(() => {});
       return;
     }
     this.fx({ type: 'info', icon: '⚠️', text: `Không phát được "${this.current.title}", chuyển bài` });
@@ -812,21 +732,6 @@ export class Engine extends EventEmitter {
       case 'creditsClear': this.credits = {}; break;
       case 'seatKick': this.seats.kick(String(p.uniqueId || '')); return;
       case 'seatClear': this.seats.clear(); this.log('Đã mời tất cả khán giả rời ghế'); return;
-      case 'lyricOffset': {
-        // dương = lời hiện muộn hơn (dùng khi lời chạy nhanh hơn nhạc)
-        if (!this.current) return;
-        const id = this.current.videoId;
-        const v = p.reset ? 0 : (this.lyricOffsets[id] || 0) + (Number(p.delta) || 0);
-        if (Math.abs(v) < 0.05) delete this.lyricOffsets[id]; else this.lyricOffsets[id] = Math.round(v * 10) / 10;
-        this.store.save('lyric-offsets', () => this.lyricOffsets, 500);
-        break;
-      }
-      case 'lyricOutputOffset': {
-        const v = p.reset ? 0 : (Number(this.settings.lyricOutputOffset) || 0) + (Number(p.delta) || 0);
-        this.settings.lyricOutputOffset = Math.round(Math.max(-10, Math.min(10, v)) * 10) / 10;
-        this.saveSettings();
-        break;
-      }
       default: return;
     }
     this.changed();
@@ -834,7 +739,7 @@ export class Engine extends EventEmitter {
 
   async adminAdd({ query, song, mode = 'queue' }) {
     if (song?.videoId) query = 'https://www.youtube.com/watch?v=' + song.videoId;
-    return this.request(HOST, query, 'admin', mode);
+    return this.request(HOST, query, 'admin', mode, song);
   }
 
   updateSettings(patch) {

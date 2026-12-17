@@ -36,9 +36,6 @@ export const DEFAULT_SETTINGS = {
   requesterCanSkip: true,     // người oder gõ !skip bài của mình là skip ngay
   bannedUsers: [],
   bannedWords: [],
-  searchSuffix: '',           // vd " lyrics" để ưu tiên bản lyric (ít bị chặn nhúng hơn)
-  lyricOutputOffset: 0,       // hiệu chỉnh độ trễ âm thanh capture lên LIVE, áp dụng mọi bài
-
   // ---- Quà tặng -> hành động ----
   // by = "name": đúng quà đó (tên tiếng Anh như TikTok, vd "Rose", "Doughnut") — mỗi quà tặng ra là chạy ngay
   // by = "coins": quà bất kỳ, chạy ngay khi combo đạt đủ số xu
@@ -77,8 +74,6 @@ export const DEFAULT_SETTINGS = {
     bgIntensity: 0.85,          // độ sáng nền động 0.2 - 1
     accent: '#ff3d7f',
     accent2: '#22d3ee',
-    lyricStyle: 'code',         // code | karaoke
-    videoMode: 'background',    // background (MV mờ sau lời) | pip (khung nhỏ góc) | off
     showQueue: true,
     showGiftPanel: true,
     showLikeGoal: true,
@@ -91,8 +86,7 @@ export const DEFAULT_SETTINGS = {
     tickerText: 'Mn cho mình 1 tim và 1 fl nhé! ❤️  Gõ  !sr tên bài - ca sĩ  để oder nhạc  🎵  Mỗi người 1 bài, phát xong mới oder tiếp  🎁  Tặng quà để đẩy bài / skip / phát ngay',
     openText: 'Gõ !sr tên bài - ca sĩ để oder 🎵',
     closedText: 'Ngưng nhận bài mới, hết list nhạc xuống live',
-    likeGoal: 5000,
-    fileName: 'tiktok-live.lyrics.html'
+    likeGoal: 5000
   },
 
   allowLanAdmin: false          // cho phép điều khiển từ máy khác trong mạng LAN

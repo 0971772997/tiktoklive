@@ -68,17 +68,12 @@
     body.classList.add('bg-' + bg);
     document.documentElement.style.setProperty('--a1', o.accent || '#ff3d7f');
     document.documentElement.style.setProperty('--a2', o.accent2 || '#22d3ee');
-    $('screen').classList.toggle('karaoke', o.lyricStyle === 'karaoke');
-    const vm = o.videoMode || (o.showVideo === false ? 'off' : 'background');
-    body.classList.toggle('video-pip', vm === 'pip');
-    body.classList.toggle('video-off', vm === 'off');
     body.classList.toggle('hide-queue', !o.showQueue);
     body.classList.toggle('hide-gift', !o.showGiftPanel);
     body.classList.toggle('hide-goal', !o.showLikeGoal);
     body.classList.toggle('hide-ticker', !o.showTicker);
     body.classList.toggle('hide-status', o.showStatus === false);
     body.classList.toggle('hide-guide', o.showGuide === false);
-    $('fname').textContent = o.fileName || 'tiktok-live.lyrics.html';
     const tt = o.tickerText || '';
     $('tickerText').textContent = tt;
     $('tickerTrack').style.animationDuration = Math.max(10, tt.length * 0.22) + 's';
@@ -294,99 +289,7 @@
     $('npVote').textContent = cur && v.votes > 0 ? `🗳 ${v.votes}/${v.needed} skip` : (S.paused && cur ? '⏸ tạm dừng' : '');
   }
 
-  // ------------------------------------------------------------ lyrics
-  const lyr = { sig: '', lines: [], mode: 'idle', active: -2, lastCycle: 0 };
-  const P = (c, t) => `<span class="${c}">${t}</span>`;
-  function verse(text) {
-    return `${P('tag', '&lt;p')} ${P('attr', 'class')}=${P('str', '"verse"')}${P('tag', '&gt;')}<span class="txt">${esc(text)}</span>${P('tag', '&lt;/p&gt;')}`;
-  }
-  function infoLines(cur, comment) {
-    const kv = (k, v, last) => `&nbsp;&nbsp;${P('prop', k)}${P('pun', ':')} ${P('val', '"' + esc(v) + '"')}${last ? '' : P('pun', ',')}`;
-    return [
-      `${P('kw', 'const')} ${P('prop', 'nowPlaying')} ${P('pun', '= {')}`,
-      kv('title', cur.name || cur.title),
-      kv('artist', cur.artist || cur.author || '—'),
-      kv('requestedBy', cur.requester ? '@' + (cur.requester.nickname || cur.requester.uniqueId) : 'playlist'),
-      kv('duration', fmt(cur.duration), true),
-      P('pun', '};'),
-      `<span class="cm">${esc(comment)}</span>`,
-      `<span class="cm">// ♪ ♫ ♪ ♫ ♪</span>`
-    ].map((html) => ({ html }));
-  }
-  function idleLines() {
-    const cmd = esc(S.requestCmd || '!sr');
-    return [
-      `<span class="cm">// 🎵 TikTok LIVE Music — nhạc theo yêu cầu</span>`,
-      `<span class="cm">// Hàng chờ đang trống, oder ngay nào!</span>`,
-      `${P('kw', 'function')} ${P('prop', 'oderNhac')}${P('pun', '(')}${P('val', '"tên bài"')}${P('pun', ', ')}${P('val', '"ca sĩ"')}${P('pun', ') {')}`,
-      `&nbsp;&nbsp;${P('prop', 'chat')}${P('pun', '(')}${P('val', `"${cmd} Nơi này có anh - Sơn Tùng"`)}${P('pun', ');')}`,
-      `&nbsp;&nbsp;${P('prop', 'tangQua')}${P('pun', '(')}${P('val', '"🎁"')}${P('pun', ');')} <span class="cm">// đẩy bài · skip · phát ngay</span>`,
-      P('pun', '}')
-    ].map((html) => ({ html }));
-  }
-  function buildLyrics() {
-    const cur = S.current;
-    const L = S.lyrics;
-    const sig = (curKey || 'none') + '|' + (L?.status || '') + '|' + (L?.data?.synced?.length || (L?.data?.plain ? 'p' : '')) + '|' + S.requestCmd;
-    if (sig === lyr.sig) return;
-    lyr.sig = sig;
-    let lines, mode;
-    if (!cur) { mode = 'cycle'; lines = idleLines(); }
-    else if (!L || L.status === 'loading') { mode = 'cycle'; lines = infoLines(cur, '// đang tìm lời bài hát…'); }
-    else if (L.data?.synced?.length) { mode = 'synced'; lines = L.data.synced.map((l) => ({ t: l.t, html: verse(l.text || '♪ ♪ ♪') })); }
-    else if (L.data?.plain) { mode = 'plain'; lines = L.data.plain.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).map((t) => ({ html: verse(t) })); }
-    else { mode = 'cycle'; lines = infoLines(cur, '// YouTube không có phụ đề cho bài này'); }
-    lyr.lines = lines; lyr.mode = mode; lyr.active = -2; lyr.lastCycle = performance.now();
-    const inner = $('lyricsInner');
-    inner.innerHTML = lines.map((l, i) => `<div class="ln enter" style="animation-delay:${Math.min(i, 12) * 40}ms"><span class="no">${i + 1}</span><span class="code">${l.html}</span></div>`).join('');
-    inner.style.transform = 'translateY(0)';
-    lyr.els = [...inner.children];
-    $('lySrc').textContent = mode === 'synced' ? `YouTube · synced${L?.data?.language ? ' · ' + esc(L.data.language) : ''}` : 'YouTube không có phụ đề';
-    $('lnInfo').textContent = `Ln 1 / ${lines.length}`;
-  }
-  function setActive(idx) {
-    if (idx === lyr.active) return;
-    lyr.active = idx;
-    lyr.els.forEach((el, i) => {
-      el.classList.toggle('on', i === idx);
-      el.classList.toggle('past', i < idx);
-    });
-    const box = $('lyrics');
-    const el = lyr.els[Math.max(0, idx)];
-    if (el) {
-      const target = el.offsetTop - box.clientHeight * 0.38 + el.offsetHeight / 2;
-      $('lyricsInner').style.transform = `translateY(${-Math.max(0, target)}px)`;
-    }
-    $('lnInfo').textContent = `Ln ${Math.max(1, idx + 1)} / ${lyr.lines.length}`;
-  }
-  function updateLyrics(pos, dur, now) {
-    if (!lyr.els || !lyr.els.length) return;
-    let idx = -1, p = 0;
-    if (lyr.mode === 'synced') {
-      const L = lyr.lines;
-      // Offset riêng bài xử lý sai khác bản thu; offset đầu ra xử lý trễ audio capture lên LIVE.
-      pos -= (S.lyrics?.offset || 0) + (S.lyricOutputOffset || 0);
-      for (let i = 0; i < L.length; i++) { if (L[i].t <= pos) idx = i; else break; }
-      if (idx >= 0) {
-        const t0 = L[idx].t, t1 = L[idx + 1]?.t ?? (t0 + 4);
-        p = Math.min(1, Math.max(0, (pos - t0) / Math.max(0.5, (t1 - t0) * 0.85)));
-      }
-    } else if (lyr.mode === 'plain') {
-      const n = lyr.lines.length;
-      if (dur > 0) {
-        const start = dur * 0.07, span = dur * 0.88;
-        const f = (pos - start) / span * n;
-        idx = Math.min(n - 1, Math.floor(f));
-        p = f - Math.floor(f);
-      }
-    } else {
-      if (now - lyr.lastCycle > 2200) { lyr.lastCycle = now; lyr.cyc = ((lyr.cyc ?? -1) + 1) % lyr.lines.length; }
-      idx = lyr.cyc ?? 0; p = 1;
-    }
-    setActive(idx);
-    const el = lyr.els[idx];
-    if (el) el.style.setProperty('--p', (p * 100).toFixed(1) + '%');
-  }
+
 
   // ------------------------------------------------------------ like goal
   function renderGoal() {
@@ -443,7 +346,6 @@
       $('npBar').style.width = dur ? Math.min(100, (pos / dur) * 100).toFixed(2) + '%' : '0%';
       const sec = Math.floor(pos);
       if (sec !== lastSec) { lastSec = sec; $('npCur').textContent = fmt(pos); }
-      updateLyrics(pos, dur, now);
       updateEq(now, playing);
     }
     requestAnimationFrame(frame);
@@ -1268,7 +1170,6 @@
     renderQueue();
     renderNow();
     renderHall();
-    buildLyrics();
     renderGoal();
     if (!isMaster) {
       // Chờ progress từ master của bài mới, không nội suy thời gian bài cũ.

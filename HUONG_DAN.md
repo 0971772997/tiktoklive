@@ -4,7 +4,7 @@ Hệ thống phát nhạc theo yêu cầu cho TikTok LIVE:
 
 - Người xem **gõ chat** để oder bài → tự tìm trên YouTube, xếp vào hàng chờ, phát lần lượt.
 - **Tặng quà** để **đẩy bài lên đầu**, **skip bài đang phát** hoặc **phát ngay bài mình oder**.
-- Overlay có hiệu ứng: lời bài hát chạy theo nhạc (kiểu code `<p class="verse">` hoặc karaoke), video MV mờ phía sau lời, đĩa than xoay, equalizer, hàng chờ có animation (tên bài + ca sĩ), bảng quà thật (ảnh + giá), mục tiêu tim, tim bay, pháo giấy, rung màn hình khi skip, lóe sáng khi phát ngay…
+- Overlay phát video YouTube trực tiếp trên màn hình, kèm đĩa than, equalizer, hàng chờ có animation (tên bài + ca sĩ), bảng quà thật (ảnh + giá), mục tiêu tim, tim bay, pháo giấy, rung màn hình khi skip, lóe sáng khi phát ngay…
 - Trang điều khiển cho chủ phòng: kết nối TikTok, tạm dừng/skip/âm lượng, kéo thả hàng chờ, chặn người, chỉnh quà và luật, đổi giao diện, nhạc dự phòng, thống kê, và **giả lập người xem** để thử khi chưa live.
 
 Thư mục cài đặt: `D:\TikTokLiveMusic`
@@ -102,7 +102,7 @@ Nếu ghế nào cũng đang có khiên thì người tặng Rose được xếp
 
 **Trang điều khiển → khung 💺 Rạp nhạc:** bật/tắt rạp, xem ai đang ngồi (người sắp bị mời ra có viền đỏ), bấm ✕ để mời một người ra, **Mời hết ra**, chọn số dãy ghế (dọc: 1–4 dãy = 5 / 11 / 18 / 26 ghế; ngang: 1 dãy 14 ghế), đổi 2 mốc thời gian, đổi lệnh vào/rời ghế, bật/tắt bong bóng chat. Khung giả lập có nút **💺 Tham gia** và **💺 +5 khách vào ghế** để thử khi chưa live.
 
-Khi bật rạp, phần trên overlay (bảng quà, dòng chữ lớn, khung lời bài hát) được thu gọn một chút để rạp có chỗ. Ghế chỉ giữ trong lúc phần mềm chạy: khởi động lại thì rạp trống.
+Khi bật rạp, phần trên overlay (bảng quà, dòng chữ lớn, video) được thu gọn một chút để rạp có chỗ. Ghế chỉ giữ trong lúc phần mềm chạy: khởi động lại thì rạp trống.
 
 > Trên điện thoại người xem, bình luận và nút quà của TikTok hiện đè lên phần dưới màn hình, nên dãy ghế đầu có thể bị che một phần. Dãy ghế đã được đặt cách đáy một khoảng để bớt bị che.
 
@@ -205,9 +205,8 @@ Overlay mở được trên điện thoại cùng wifi với máy tính (máy t�
 - **Tạm dừng / Skip / Âm lượng**: khung 🎧 Đang phát. Bấm vào thanh tiến trình để tua.
 - **Nhận bài oder mới**: tắt khi muốn ngưng nhận (overlay hiện “Ngưng nhận bài mới, hết list nhạc xuống live” — sửa chữ ở tab Giao diện).
 - **Hàng chờ**: kéo thả để đổi thứ tự; 🚀 đẩy lên đầu, ▶ phát ngay, ✕ xoá, ⛔ chặn người oder.
-- **Thêm bài (chủ phòng)**: tìm tên bài hoặc dán link YouTube.
-- **Sub chạy trước lời ở nhiều bài**: xem replay của LIVE, rồi bấm **+0.5s** hoặc **+1s** ở mục **Chỉnh sub mọi bài** để làm tất cả lời hiện muộn hơn; giá trị được lưu. Nếu chỉ một vài bài lệch, dùng `1s »` hoặc `0.3 ›` cạnh “Lời đồng bộ” để chỉnh riêng bài đó; bấm đúp số lệch riêng để đặt về 0. Phần chỉnh riêng được lưu theo video YouTube. Đừng căn theo loa nghe tại chỗ — hãy so với replay vì tiếng gửi lên live có thể trễ hơn hình.
-- **Nguồn phụ đề**: ưu tiên phụ đề có mốc thời gian từ chính video YouTube; kết quả tìm kiếm sẽ ưu tiên video có phụ đề. Nếu video không có phụ đề, overlay ghi rõ **“YouTube không có phụ đề”**, không lấy lời từ nguồn khác hay tự ước lượng. Có thể chỉnh độ lệch chung hoặc riêng từng video; phụ đề tự tạo của YouTube vẫn có thể nhận sai lời.
+- **Thêm bài (chủ phòng)**: tìm theo tên bài + tác giả, chọn đúng video trong kết quả; hoặc dán link YouTube.
+- Video được phát trực tiếp bằng trình phát YouTube trên overlay. Ứng dụng không tải lời hay phụ đề; mỗi lượt tìm bài chỉ cần tìm kiếm YouTube, không gọi thêm metadata/caption cho video.
 - **Nhạc dự phòng**: tab 📀 — thêm vài bài để khi hết hàng chờ live không bị im lặng. Có người oder thì nhạc dự phòng tự nhường.
 - **Thống kê**: tab 📊 — tim, follow, xu quà, top tặng quà, lịch sử bài (bấm “+ Phát lại”). Đầu mỗi phiên live bấm **Reset thống kê phiên live**.
 
@@ -216,9 +215,9 @@ Overlay mở được trên điện thoại cùng wifi với máy tính (máy t�
 ## 8. Giao diện
 
 Tab **🎨 Giao diện overlay** (đổi là overlay cập nhật ngay, không cần tải lại OBS):
-bố cục dọc/ngang, nền (nền động 6 kiểu / trong suốt / phông xanh), độ sáng nền, nốt nhạc bay, kiểu lời (code hoặc karaoke), video MV (nền mờ sau lời / khung nhỏ / ẩn), 2 màu chủ đạo, chữ chạy, dòng chữ lớn, mục tiêu tim, bật/tắt từng khối. Bên phải có khung xem trước.
+bố cục dọc/ngang, nền (nền động 6 kiểu / trong suốt / phông xanh), độ sáng nền, nốt nhạc bay, 2 màu chủ đạo, chữ chạy, dòng chữ lớn, mục tiêu tim, bật/tắt từng khối. Video YouTube chiếm toàn bộ khung chính. Bên phải có khung xem trước.
 
-Máy yếu có thể bấm **🪶 Bật chế độ nhẹ** trong tab này: nền động, nốt bay, hình MV, tim bay và rạp ghế tắt; nhạc, sub và danh sách chờ vẫn chạy. Cũng nên đóng tab xem trước/overlay thừa để máy chỉ vẽ một overlay.
+Máy yếu có thể bấm **🪶 Bật chế độ nhẹ** trong tab này: nền động, nốt bay, tim bay và rạp ghế tắt; video và danh sách chờ vẫn chạy. Cũng nên đóng tab xem trước/overlay thừa để máy chỉ vẽ một overlay.
 
 Vùng an toàn bố cục dọc: overlay chừa phần trên (tên kênh, bảng xếp hạng của TikTok) và phần dưới (khung bình luận) để không bị che.
 
@@ -233,9 +232,9 @@ Vùng an toàn bố cục dọc: overlay chừa phần trên (tên kênh, bảng
 | Không có tiếng | Có đúng **một** overlay đang phát không? Tab overlay trên trình duyệt có hiện nút “Bấm để bật nhạc” không? Cách A: kiểm tra Browser trong OBS có tiếng ở mixer, thiết bị CABLE đang được LIVE Studio chọn đúng chiều **CABLE Output**, và không mute nguồn đó. |
 | Nhạc phát 2 lần, vọng | Đang mở overlay ở 2 nơi đều phát tiếng → đóng bớt, hoặc thêm `?mute=1` cho chỗ chỉ để xem. Cách A: tắt Desktop Audio trong LIVE Studio nếu đã nhận nhạc từ CABLE. |
 | Nhạc vẫn phát sau khi tắt `KhoiDong.bat` | Tiếng phát trong player của overlay/OBS, nên đóng cửa sổ Edge overlay hoặc mute/xóa nguồn Browser trong OBS để dừng ngay. Bản mới tự dừng player khi mất kết nối server; nếu OBS còn mở từ trước khi cập nhật, bấm **Refresh** nguồn Browser một lần. |
-| “Không phát được …, chuyển bài” | Video bị chủ sở hữu chặn phát nhúng. Phần mềm tự thử 3 bản khác rồi mới bỏ qua. Có thể đặt “Thêm chữ khi tìm YouTube” = `lyrics` để ưu tiên bản lyric (ít bị chặn hơn). |
+| Video YouTube không phát được | Một số video bị chủ sở hữu chặn phát nhúng; thử tìm và chọn video YouTube khác. |
 | Thỉnh thoảng có quảng cáo YouTube | Trình phát nhúng của YouTube có thể chèn quảng cáo, phần mềm không tắt được. |
-| Không có phụ đề | Video YouTube được chọn không cung cấp caption. Thử tên bài kèm ca sĩ để tìm video khác có phụ đề. |
+| Tìm bài báo HTTP 429 | YouTube đang giới hạn yêu cầu tìm kiếm từ máy chủ. Chờ thời gian cooldown trong thông báo rồi thử lại; không gửi nhiều lần liên tiếp. |
 | `Cổng 3939 đang bị chương trình khác dùng` | Phần mềm đang chạy sẵn ở cửa sổ khác — dùng luôn cửa sổ đó, hoặc tắt nó rồi mở lại. |
 | Điện thoại không mở được link LAN | Máy tính và điện thoại phải cùng wifi; cho phép Node.js qua tường lửa Windows (Private network). |
 | Kết nối TikTok báo lỗi | Xem mục 6. Thư viện đọc chat TikTok là không chính thức, TikTok đổi hệ thống thì cập nhật: mở cửa sổ lệnh trong thư mục và chạy `npm update tiktok-live-connector`. |
@@ -289,7 +288,7 @@ D:\TikTokLiveMusic
 ├─ MoOverlayCuaSoRieng.bat   mở overlay trong cửa sổ Edge riêng (cho Chụp cửa sổ)
 ├─ HUONG_DAN.md              file này
 ├─ server.js                 máy chủ (web + realtime)
-├─ src\                      engine (hàng chờ, lệnh, quà), kết nối TikTok, tìm YouTube, lời bài hát
+├─ src\                      engine (hàng chờ, lệnh, quà), kết nối TikTok, tìm YouTube
 ├─ public\                   overlay.* (màn hình live) và dashboard.* (trang điều khiển)
 ├─ test\                     kiểm thử tự động: npm test
 └─ data\                     cài đặt, hàng chờ, thống kê đã lưu (xoá thư mục này = về mặc định)

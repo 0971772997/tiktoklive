@@ -12,7 +12,6 @@ const user = (id, extra = {}) => ({ uniqueId: id, nickname: id, avatar: '', isMo
 
 beforeEach(() => {
   e = new Engine(memStore());
-  e.ensureLyrics = (s) => e.decorate(s); // không gọi mạng
   let n = 0;
   e.resolveSong = async (q) => ({ videoId: 'vid' + q.replace(/\W/g, '').slice(0, 8) + (n++ >= 0 ? '' : ''), title: q.toUpperCase() + ' (Official MV)', author: 'Ca sĩ', duration: 200, thumbnail: '', alternates: ['alt1'] });
   fx = [];
@@ -198,40 +197,42 @@ test('tiện ích: LRC, tên bài, link YouTube', () => {
   assert.equal(parseDuration('1:02:03'), 3723);
 });
 
-test('không có caption YouTube thì không hiển thị lời từ nguồn dự phòng', async () => {
-  e.resolveSong = async () => ({
-    videoId: 'without-captions',
-    title: 'Bài không phụ đề',
-    author: 'Ca sĩ',
-    duration: 200,
-    captionsLoaded: true,
-    captions: null,
-    fallbackLyrics: { synced: [{ t: 0, text: 'Lời dự phòng' }] }
-  });
+test('tìm tên bài lấy link video trực tiếp, không gọi metadata hoặc phụ đề', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  const searchResult = {
+    videoRenderer: {
+      videoId: 'XFkzRNyygfk',
+      title: { simpleText: 'Creep (Official Video)' },
+      lengthText: { simpleText: '3:56' },
+      ownerText: { simpleText: 'Radiohead' }
+    }
+  };
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    return new Response(`var ytInitialData = ${JSON.stringify(searchResult)}`, { status: 200 });
+  };
 
-  await e.request(user('viewer'), 'bài không phụ đề');
+  try {
+    const engine = new Engine(memStore());
+    const song = await engine.resolveSong('creep radiohead direct video only');
+    assert.equal(song.videoId, 'XFkzRNyygfk');
+    assert.equal(song.title, 'Creep (Official Video)');
+    assert.equal(song.author, 'Radiohead');
+    assert.equal(calls.length, 1);
+    assert.match(calls[0], /youtube\.com\/results/);
 
-  assert.deepEqual(e.lyrics.get('without-captions'), { status: 'none', data: null });
-});
+    await engine.resolveSong('https://youtu.be/XFkzRNyygfk');
+    assert.equal(calls.length, 1);
 
-test('giữ nguyên lời và mốc thời gian từ caption YouTube', async () => {
-  const captions = { lines: [{ t: 12.34, text: 'Lời đúng theo video' }], language: 'vi' };
-  e.resolveSong = async () => ({
-    videoId: 'with-captions',
-    title: 'Bài có phụ đề',
-    author: 'Ca sĩ',
-    duration: 200,
-    captionsLoaded: true,
-    captions,
-    fallbackLyrics: { synced: [{ t: 0, text: 'Lời khác' }] }
-  });
-
-  await e.request(user('viewer'), 'bài có phụ đề');
-
-  assert.deepEqual(e.lyrics.get('with-captions'), {
-    status: 'found',
-    data: { synced: captions.lines, source: 'youtube', language: 'vi' }
-  });
+    const added = await engine.adminAdd({ song });
+    assert.equal(added.ok, true);
+    assert.equal(engine.current.videoId, 'XFkzRNyygfk');
+    assert.equal(calls.length, 1);
+    assert.equal('lyrics' in engine.snapshot(), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 // ---------------------------------------------------------------- luật mới

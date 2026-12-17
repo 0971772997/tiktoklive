@@ -113,14 +113,6 @@
     $('dToggle').textContent = S.paused ? '▶ Phát tiếp' : '⏸ Tạm dừng';
     if (document.activeElement !== $('dVol')) { $('dVol').value = S.volume; $('dVolV').textContent = S.volume; }
     $('dAccept').checked = !!S.accepting;
-    const L = S.lyrics;
-    const off = L?.offset || 0;
-    $('lyrOff').textContent = (off > 0 ? '+' : '') + off.toFixed(1) + 's';
-    const outputOff = Number(S.lyricOutputOffset) || 0;
-    $('lyrOutputOff').textContent = (outputOff > 0 ? '+' : '') + outputOff.toFixed(1) + 's';
-    const lyrState = !cur ? 'Phụ đề YouTube:' : !L || L.status === 'loading' ? 'Đang lấy phụ đề YouTube…' : L.data?.synced ? 'Phụ đề YouTube:' : 'YouTube không có phụ đề:';
-    $('lyrInfo').textContent = lyrState;
-    $('lyrAdj').classList.toggle('warn-on', !!L?.data?.approx);
     renderQueue();
     renderStats();
   }
@@ -192,13 +184,6 @@
   $('dSkip').onclick = () => admin('skip');
   $('dVol').oninput = (e) => { $('dVolV').textContent = e.target.value; admin('volume', { value: +e.target.value }); };
   $('dAccept').onchange = (e) => admin('accept', { value: e.target.checked });
-  $('lyrAdj').addEventListener('click', (e) => { const b = e.target.closest('[data-off]'); if (b) admin('lyricOffset', { delta: +b.dataset.off }); });
-  $('lyrOff').ondblclick = () => admin('lyricOffset', { reset: true });
-  document.querySelector('.lyr-row').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-global-off], [data-global-reset]');
-    if (!b) return;
-    admin('lyricOutputOffset', b.hasAttribute('data-global-reset') ? { reset: true } : { delta: +b.dataset.globalOff });
-  });
   $('dSeek').onclick = (e) => {
     if (!S?.current?.duration) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -213,6 +198,19 @@
       e.preventDefault();
       const q = $(inputId).value.trim();
       if (!q) return;
+      const link = q.match(/(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/|music\.youtube\.com\/watch\?v=)([A-Za-z0-9_-]{11})/i);
+      if (link) {
+        const song = { videoId: link[1], title: `YouTube video ${link[1]}`, author: '', duration: 0 };
+        if (mode === 'backup') {
+          admin('backupAdd', { song });
+          note('Đã thêm video vào nhạc dự phòng');
+        } else {
+          socket.emit('admin:add', { query: q }, (r) => note(r?.ok ? `Đã thêm: ${r.song.title}` : (r?.reason || 'Lỗi'), !r?.ok));
+        }
+        $(inputId).value = '';
+        $(listId).innerHTML = '';
+        return;
+      }
       $(listId).innerHTML = '<li class="muted" style="display:block">Đang tìm…</li>';
       socket.emit('admin:search', q, (r) => {
         if (!r?.ok) { $(listId).innerHTML = `<li class="muted" style="display:block">Lỗi: ${esc(r?.error || 'không tìm được')}</li>`; return; }
@@ -236,14 +234,6 @@
   }
   bindSearch('searchForm', 'searchQ', 'results', 'queue');
   bindSearch('bSearchForm', 'bSearchQ', 'bResults', 'backup');
-  // dán link YouTube rồi Enter -> thêm thẳng
-  $('searchQ').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && /youtu\.?be/.test($('searchQ').value)) {
-      e.preventDefault();
-      socket.emit('admin:add', { query: $('searchQ').value.trim() }, (r) => note(r?.ok ? 'Đã thêm: ' + r.song.title : (r?.reason || 'Lỗi'), !r?.ok));
-      $('searchQ').value = '';
-    }
-  });
 
   // ---------------------------------------------------------- simulator
   const simUser = () => ({ user: $('simUser').value.trim() || 'ban_xem_thu', isMod: $('simMod').checked });
@@ -469,10 +459,10 @@
   $('reloadPreview').onclick = () => { $('preview').src = $('preview').src; };
   $('lowPower').onclick = () => {
     socket.emit('admin:settings', {
-      overlay: { background: 'transparent', bgParticles: false, videoMode: 'off', showHearts: false, showJoins: false },
+      overlay: { background: 'transparent', bgParticles: false, showHearts: false, showJoins: false },
       seats: { enabled: false }
     });
-    note('Đã bật chế độ nhẹ; nhạc và sub vẫn giữ nguyên.');
+    note('Đã bật chế độ nhẹ; video và nhạc vẫn hoạt động.');
   };
 
   // ---------------------------------------------------------- stats & history
