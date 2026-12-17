@@ -5,6 +5,22 @@ const HEADERS = {
   'accept-language': 'vi-VN,vi;q=0.9,en;q=0.8',
   cookie: 'CONSENT=YES+cb; SOCS=CAI'
 };
+const SEARCH_CACHE_MS = 5 * 60 * 1000;
+const MIN_REQUEST_GAP_MS = 500;
+const DEFAULT_COOLDOWN_MS = 2 * 60 * 1000;
+const searchCache = new Map();
+const searchInFlight = new Map();
+let requestTail = Promise.resolve();
+let nextRequestAt = 0;
+let cooldownUntil = 0;
+
+export class YouTubeRateLimitError extends Error {
+  constructor() {
+    const seconds = Math.max(1, Math.ceil((cooldownUntil - Date.now()) / 1000));
+    super(`YouTube đang giới hạn yêu cầu (HTTP 429). Thử lại sau khoảng ${Math.ceil(seconds / 60)} phút hoặc dán link YouTube.`);
+    this.name = 'YouTubeRateLimitError';
+  }
+}
 
 export function parseYouTubeId(text) {
   const m = String(text || '').match(
@@ -100,26 +116,69 @@ function collect(node, out, limit) {
 }
 
 async function getText(url, timeoutMs = 10000) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  const previous = requestTail;
+  let release;
+  requestTail = new Promise((resolve) => { release = resolve; });
+  await previous;
   try {
-    const res = await fetch(url, { headers: HEADERS, signal: ctrl.signal });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return await res.text();
+    const delay = Math.max(0, nextRequestAt - Date.now());
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    if (cooldownUntil > Date.now()) throw new YouTubeRateLimitError();
+
+    nextRequestAt = Date.now() + MIN_REQUEST_GAP_MS;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    let response;
+    try {
+      response = await fetch(url, { headers: HEADERS, signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (response.status === 429) {
+      const retryAfter = response.headers.get('retry-after')?.trim() || '';
+      const seconds = Number(retryAfter);
+      const retryAt = retryAfter && Number.isFinite(seconds)
+        ? Date.now() + Math.max(1, seconds) * 1000
+        : Date.parse(retryAfter);
+      cooldownUntil = Math.max(cooldownUntil, Number.isFinite(retryAt) ? retryAt : Date.now() + DEFAULT_COOLDOWN_MS);
+      throw new YouTubeRateLimitError();
+    }
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return await response.text();
   } finally {
-    clearTimeout(t);
+    release();
   }
 }
 
 export async function searchYouTube(query, limit = 10) {
-  const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query) + '&sp=EgIQAQ%253D%253D&hl=vi&gl=VN';
-  const html = await getText(url);
-  const data = extractJson(html, 'var ytInitialData');
-  if (!data) throw new Error('Không đọc được kết quả YouTube');
-  const out = [];
-  collect(data, out, limit * 2);
-  const seen = new Set();
-  return out.filter((v) => v.videoId && !seen.has(v.videoId) && seen.add(v.videoId)).slice(0, limit);
+  const normalizedQuery = String(query || '').normalize('NFKC').trim().toLowerCase();
+  const key = `${limit}:${normalizedQuery}`;
+  const cached = searchCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.results.map((item) => ({ ...item }));
+
+  let request = searchInFlight.get(key);
+  if (!request) {
+    request = (async () => {
+      const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query) + '&sp=EgIQAQ%253D%253D&hl=vi&gl=VN';
+      const html = await getText(url);
+      const data = extractJson(html, 'var ytInitialData');
+      if (!data) throw new Error('Không đọc được kết quả YouTube');
+      const out = [];
+      collect(data, out, limit * 2);
+      const seen = new Set();
+      const results = out.filter((v) => v.videoId && !seen.has(v.videoId) && seen.add(v.videoId)).slice(0, limit);
+      searchCache.set(key, { results, expiresAt: Date.now() + SEARCH_CACHE_MS });
+      if (searchCache.size > 200) searchCache.delete(searchCache.keys().next().value);
+      return results;
+    })();
+    searchInFlight.set(key, request);
+  }
+  try {
+    return (await request).map((item) => ({ ...item }));
+  } finally {
+    if (searchInFlight.get(key) === request) searchInFlight.delete(key);
+  }
 }
 
 // Lấy thông tin 1 video: tiêu đề, thời lượng, có cho nhúng (embed) không

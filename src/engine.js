@@ -1,7 +1,7 @@
 // Bộ xử lý chính: hàng chờ, lệnh chat, quà tặng, vote skip, nhạc dự phòng, thống kê
 import { EventEmitter } from 'node:events';
 import crypto from 'node:crypto';
-import { searchYouTube, getVideoInfo, getYouTubeCaptions, parseYouTubeId, thumb } from './youtube.js';
+import { searchYouTube, getVideoInfo, getYouTubeCaptions, parseYouTubeId, thumb, YouTubeRateLimitError } from './youtube.js';
 import { cleanTitle, normText } from './lyrics.js';
 import { DEFAULT_SETTINGS, mergeDeep, migrateSettings } from './defaults.js';
 import { DEFAULT_GIFTS } from './gifts.js';
@@ -330,9 +330,13 @@ export class Engine extends EventEmitter {
     const q = (query + ' ' + (this.settings.searchSuffix || '')).trim();
     const searches = [q];
     if (!/\blyrics?\b/i.test(q)) searches.push((query + ' lyrics').trim());
-    const resultSets = (await Promise.allSettled(searches.map((term) => searchYouTube(term, 10))))
-      .filter((x) => x.status === 'fulfilled').map((x) => x.value);
-    if (!resultSets.length) throw new Error('Không đọc được kết quả tìm kiếm YouTube');
+    const searchAttempts = await Promise.allSettled(searches.map((term) => searchYouTube(term, 10)));
+    const resultSets = searchAttempts.filter((x) => x.status === 'fulfilled').map((x) => x.value);
+    if (!resultSets.length) {
+      const limited = searchAttempts.find((x) => x.status === 'rejected' && x.reason instanceof YouTubeRateLimitError);
+      if (limited) throw limited.reason;
+      throw new Error('Không đọc được kết quả tìm kiếm YouTube');
+    }
     const seenResults = new Set();
     const results = resultSets.flat().filter((r) => r.videoId && !seenResults.has(r.videoId) && seenResults.add(r.videoId));
     const qn = normText(query);
@@ -362,24 +366,28 @@ export class Engine extends EventEmitter {
     // Ưu tiên video lyric, sau đó thử các kết quả khác để tìm bản có caption YouTube.
     candidates = [...candidates.filter((c) => !unwanted(c)), ...candidates.filter(unwanted)];
     candidates.sort((a, b) => Number(/\blyrics?\b/i.test(b.title)) - Number(/\blyrics?\b/i.test(a.title)));
-    const checks = await Promise.all(candidates.slice(0, 6).map(async (candidate, index) => {
-      try {
-        const info = await getVideoInfo(candidate.videoId);
-        if (!info.playable || !info.playableInEmbed || (info.duration && info.duration > maxDur)) return null;
-        const captions = await getYouTubeCaptions(candidate.videoId, info.captionTracks).catch(() => null);
-        return { candidate, index, info, captions };
-      } catch { return null; }
+    const checks = await Promise.allSettled(candidates.slice(0, 6).map(async (candidate, index) => {
+      const info = await getVideoInfo(candidate.videoId);
+      if (!info.playable || !info.playableInEmbed || (info.duration && info.duration > maxDur)) return null;
+      const captions = await getYouTubeCaptions(candidate.videoId, info.captionTracks).catch((error) => {
+        if (error instanceof YouTubeRateLimitError) throw error;
+        return null;
+      });
+      return { candidate, index, info, captions };
     }));
-    const withCaptions = checks.find((x) => x?.captions?.lines?.length);
+    const checked = checks.map((x) => x.status === 'fulfilled' ? x.value : null);
+    const withCaptions = checked.find((x) => x?.captions?.lines?.length);
     if (!withCaptions) {
-      const playable = checks.find(Boolean);
+      const playable = checked.find(Boolean);
       if (playable) {
         return { ...playable.candidate, duration: playable.info.duration || playable.candidate.duration, captionsLoaded: true, alternates: [] };
       }
+      const limited = checks.find((x) => x.status === 'rejected' && x.reason instanceof YouTubeRateLimitError);
+      if (limited) throw limited.reason;
       throw new Error('Các video tìm được không phát được hoặc không cho nhúng');
     }
     const { candidate, info, captions } = withCaptions;
-    const captionAlternates = checks.filter((x) => x?.captions?.lines?.length && x.candidate.videoId !== candidate.videoId).slice(0, 3);
+    const captionAlternates = checked.filter((x) => x?.captions?.lines?.length && x.candidate.videoId !== candidate.videoId).slice(0, 3);
     return {
       ...candidate,
       duration: info.duration || candidate.duration,
