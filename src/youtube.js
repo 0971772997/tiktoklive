@@ -17,7 +17,7 @@ let cooldownUntil = 0;
 export class YouTubeRateLimitError extends Error {
   constructor() {
     const seconds = Math.max(1, Math.ceil((cooldownUntil - Date.now()) / 1000));
-    super(`YouTube đang giới hạn yêu cầu (HTTP 429). Thử lại sau khoảng ${Math.ceil(seconds / 60)} phút hoặc dán link YouTube.`);
+    super(`YouTube đang giới hạn yêu cầu (HTTP 429). Vui lòng thử lại sau khoảng ${Math.ceil(seconds / 60)} phút.`);
     this.name = 'YouTubeRateLimitError';
   }
 }
