@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Điều khiển · TikTok LIVE Music</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/dashboard.css">
+</head>
+<body>
+  <aside class="nav">
+    <div class="brand"><span class="logo">♪</span><div><b>TikTok LIVE Music</b><small>Nhạc theo yêu cầu</small></div></div>
+    <button class="tab on" data-tab="control">🎛️ Điều khiển</button>
+    <button class="tab" data-tab="rules">🎁 Quà &amp; luật oder</button>
+    <button class="tab" data-tab="look">🎨 Giao diện overlay</button>
+    <button class="tab" data-tab="backup">📀 Nhạc dự phòng</button>
+    <button class="tab" data-tab="stats">📊 Thống kê &amp; lịch sử</button>
+    <button class="tab" data-tab="help">📖 Hướng dẫn nhanh</button>
+    <div class="nav-foot">
+      <div class="conn" id="sockState"><i></i><span>Đang kết nối máy chủ…</span></div>
+      <a class="btn ghost full" href="/overlay" target="_blank">↗ Mở overlay</a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="denied" id="denied" hidden></div>
+    <div class="auth-gate" id="authGate" hidden>
+      <form class="auth-card" id="authForm">
+        <h2>🔐 Đăng nhập điều khiển</h2>
+        <p>Nhập mật khẩu quản trị đã đặt trên VPS.</p>
+        <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Mật khẩu điều khiển" required>
+        <button class="btn primary" type="submit">Đăng nhập</button>
+        <p class="auth-error" id="authError" role="alert"></p>
+      </form>
+    </div>
+
+    <!-- ============================================================ CONTROL -->
+    <section class="page on" id="page-control">
+      <div class="grid g-top">
+        <div class="card">
+          <h3>📡 Kết nối TikTok LIVE</h3>
+          <div class="row">
+            <div class="field grow"><label>Tên tài khoản TikTok (đang live)</label><input id="ttUser" placeholder="@ten_tai_khoan" autocomplete="off"></div>
+            <button class="btn primary" id="ttConnect">Kết nối</button>
+            <button class="btn ghost" id="ttDisconnect">Ngắt</button>
+          </div>
+          <div class="tt-status"><span class="pill" id="ttPill">Chưa kết nối</span><span id="ttViewers"></span><span class="muted" id="ttError"></span></div>
+          <details class="adv">
+            <summary>Nâng cao</summary>
+            <div class="field"><label>Euler Stream API key (không bắt buộc — giúp kết nối ổn định hơn)</label><input id="ttKey" placeholder="để trống nếu không có" autocomplete="off"></div>
+            <label class="check"><input type="checkbox" data-path="autoReconnect" data-type="bool"> Tự kết nối lại khi rớt / khi chưa lên live (30 giây/lần)</label>
+            <label class="check"><input type="checkbox" data-path="autoConnectOnStart" data-type="bool"> Mở phần mềm là tự kết nối tài khoản đã lưu</label>
+          </details>
+        </div>
+
+        <div class="card now-card">
+          <h3>🎧 Đang phát</h3>
+          <div class="warn" id="noPlayer" hidden>⚠️ Chưa có overlay nào phát nhạc. Mở <b>/overlay</b> trong OBS / TikTok LIVE Studio (hoặc bấm “↗ Mở overlay”) thì nhạc mới chạy.</div>
+          <div class="warn" id="playerBlocked" hidden>⚠️ Nhạc đang phát trong <b>tab overlay của trình duyệt</b> nhưng trình duyệt chặn tự phát tiếng nên bài đứng yên. Mở tab đó bấm <b>🔊 Bấm vào đây để bật nhạc</b>, hoặc <b>đóng tab đó</b> và mở overlay trong OBS.</div>
+          <div class="player-where" id="playerWhere"></div>
+          <div class="np">
+            <img id="dNpArt" alt="">
+            <div class="np-body">
+              <div class="np-title" id="dNpTitle">Chưa có bài nào</div>
+              <div class="muted" id="dNpMeta"></div>
+              <div class="seek" id="dSeek"><i id="dSeekFill"></i></div>
+              <div class="times"><span id="dCur">0:00</span><span id="dVotes"></span><span id="dDur">0:00</span></div>
+            </div>
+          </div>
+          <div class="row controls">
+            <button class="btn big" id="dToggle">⏸ Tạm dừng</button>
+            <button class="btn big danger" id="dSkip">⏭ Skip</button>
+            <div class="vol"><span>🔊</span><input type="range" min="0" max="100" id="dVol"><b id="dVolV">80</b></div>
+          </div>
+          <div class="row lyr-row">
+            <label class="switch"><input type="checkbox" id="dAccept"><span></span> Nhận bài oder mới</label>
+            <div class="lyr-adj" id="lyrAdj">
+              <span class="muted" id="lyrInfo">Lời:</span>
+              <button class="ib t" data-off="-1" title="Lời đang chạy chậm hơn nhạc">« 1s</button>
+              <button class="ib t" data-off="-0.3">‹ 0.3</button>
+              <b id="lyrOff">0.0s</b>
+              <button class="ib t" data-off="0.3">0.3 ›</button>
+              <button class="ib t" data-off="1" title="Lời đang chạy nhanh hơn nhạc">1s »</button>
+            </div>
+            <div class="lyr-adj" title="Tăng số này để lời hiện muộn hơn trên mọi bài, bù cho tiếng nhạc lên LIVE bị trễ">
+              <span class="muted">Chỉnh sub mọi bài:</span>
+              <button class="ib t" data-global-off="-0.1">−</button>
+              <button class="ib t" data-global-off="-0.5" title="Làm sub hiện sớm hơn trên tất cả bài 0,5 giây">−0.5s</button>
+              <button class="ib t" data-global-off="-1" title="Làm sub hiện sớm hơn trên tất cả bài 1 giây">−1s</button>
+              <b id="lyrOutputOff">0.0s</b>
+              <button class="ib t" data-global-off="0.5" title="Làm lời hiện muộn hơn trên tất cả bài 0,5 giây">+0.5s</button>
+              <button class="ib t" data-global-off="1" title="Làm lời hiện muộn hơn trên tất cả bài 1 giây">+1s</button>
+              <button class="ib t" data-global-off="0.1">+</button>
+              <button class="ib t" data-global-reset title="Đặt lại">↺</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g-main">
+        <div class="col">
+          <div class="card">
+            <h3>➕ Thêm bài (chủ phòng)</h3>
+            <form class="row" id="searchForm">
+              <input class="grow" id="searchQ" placeholder="Tên bài hoặc link YouTube…" autocomplete="off">
+              <button class="btn primary">Tìm</button>
+            </form>
+            <ul class="results" id="results"></ul>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>📜 Hàng chờ <span class="count" id="qCount">0</span></h3><button class="btn ghost sm" id="qClear">Xoá hết</button></div>
+            <p class="hint">Kéo thả để sắp xếp. 🚀 = đẩy lên đầu · ▶ = phát ngay · ⛔ = chặn người oder</p>
+            <ul class="queue" id="dQueue"></ul>
+            <div class="empty" id="dQueueEmpty">Hàng chờ trống</div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card sim">
+            <h3>🧪 Giả lập người xem <small>(thử khi chưa live)</small></h3>
+            <div class="row">
+              <div class="field"><label>Tên người xem</label><input id="simUser" value="ban_xem_thu"></div>
+              <label class="check sm"><input type="checkbox" id="simMod"> là mod</label>
+            </div>
+            <form class="row" id="simChatForm">
+              <input class="grow" id="simText" placeholder="Nội dung chat, vd: !sr Nơi này có anh">
+              <button class="btn">Gửi chat</button>
+            </form>
+            <div class="chips" id="simQuick">
+              <button data-chat="!sr Nơi này có anh">!sr Nơi này có anh</button>
+              <button data-chat="!sr Creep Radiohead">!sr Creep</button>
+              <button data-chat="!sr Dù cho tận thế Erik">!sr Dù cho tận thế</button>
+              <button data-chat="!skip">!skip</button>
+              <button data-chat="!xoa">!xoa</button>
+              <button data-chat="!list">!list</button>
+              <button data-chat="Tham gia">💺 Tham gia</button>
+              <button data-chat="Rời ghế">🚪 Rời ghế</button>
+            </div>
+            <div class="row">
+              <div class="field grow"><label>Quà</label><input id="simGift" list="giftNames" value="Rose"></div>
+              <div class="field w80"><label>Xu/quà</label><input id="simCoins" type="number" value="1" min="0"></div>
+              <div class="field w80"><label>Số lượng</label><input id="simCount" type="number" value="1" min="1"></div>
+              <button class="btn gold" id="simGiftBtn">🎁 Tặng</button>
+            </div>
+            <div class="chips" id="simGiftQuick">
+            </div>
+            <div class="chips">
+              <button data-sim="like">❤️ Thả 15 tim</button>
+              <button data-sim="follow">💖 Follow</button>
+              <button data-sim="share">🔁 Share</button>
+              <button data-sim="join">👋 Vào phòng</button>
+              <button data-sim="fillSeats" data-count="5">💺 +5 khách vào ghế</button>
+            </div>
+          </div>
+
+          <div class="card" id="seatCard">
+            <div class="card-head">
+              <h3>💺 Rạp nhạc <span class="count" id="seatCount">0/0</span></h3>
+              <div class="seat-tools"><button class="btn ghost sm" id="seatClear">Mời hết ra</button><label class="switch" title="Bật / tắt rạp nhạc"><input type="checkbox" data-path="seats.enabled" data-type="bool"><span></span></label></div>
+            </div>
+            <p class="hint">Người xem gõ <b>Tham gia</b> để có nhân vật ngồi ghế ở phần dưới overlay; hết ghế thì xếp hàng chờ. TikTok không báo khi ai rời live, nên ai <b>không tương tác</b> (chat, thả tim, tặng quà, chia sẻ) quá thời gian bên dưới sẽ nhường ghế — 10 giây trước đó nhân vật ngủ gật kèm nhắc “Thả tim để giữ ghế”.</p>
+            <ul class="seat-list" id="seatList"></ul>
+            <div class="seat-wait" id="seatWaitList"></div>
+            <div class="row">
+              <div class="field"><label>Số dãy ghế (bố cục dọc)</label><select data-path="seats.rows" data-type="num"><option value="1">1 dãy · 5 ghế</option><option value="2">2 dãy · 11 ghế</option><option value="3">3 dãy · 18 ghế</option><option value="4">4 dãy · 26 ghế</option></select></div>
+              <div class="field"><label>Có người chờ: nhường ghế sau (giây)</label><input type="number" min="10" data-path="seats.idleSec" data-type="num"></div>
+              <div class="field"><label>Không ai chờ: ngồi yên tối đa (giây)</label><input type="number" min="10" data-path="seats.idleSecNoQueue" data-type="num"></div>
+            </div>
+            <div class="field"><label>Lệnh vào ghế (cách nhau dấu phẩy, không phân biệt dấu / hoa thường)</label><input data-path="seats.joinWords" data-type="list"></div>
+            <div class="field"><label>Lệnh rời ghế</label><input data-path="seats.leaveWords" data-type="list"></div>
+            <label class="check"><input type="checkbox" data-path="seats.bubbles" data-type="bool"> Hiện lời chat của người đang ngồi thành bong bóng trên đầu nhân vật</label>
+            <div class="row">
+              <label class="check"><input type="checkbox" data-path="seats.stealEnabled" data-type="bool"> 🌹 Tặng quà để cướp ghế</label>
+              <div class="field"><label>Quà cướp ghế (tên TikTok)</label><input data-path="seats.stealGift" list="giftNames" placeholder="Rose"></div>
+              <div class="field"><label>Khiên chống cướp (giây)</label><input type="number" min="0" data-path="seats.shieldSec" data-type="num"></div>
+            </div>
+            <p class="hint">Hết ghế: người tặng quà này hất người im lặng lâu nhất (không có khiên) ra đầu hàng chờ và ngồi vào. Người vừa cướp được ghế, hoặc đang ngồi mà tặng thêm, có 🛡️ khiên — không bị cướp và không bị mời ra vì im lặng trong thời gian đó.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>📝 Nhật ký</h3><div class="seg" id="logTabs"><button class="on" data-v="log">Sự kiện</button><button data-v="chat">Chat</button></div></div>
+            <ul class="log" id="logList"></ul>
+            <ul class="log" id="chatList" hidden></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ RULES -->
+    <section class="page" id="page-rules">
+      <div class="card">
+        <h3>🎁 Tặng quà → hành động</h3>
+        <p class="hint">Người xem tặng đúng quà đã chọn là hành động chạy <b>ngay lập tức</b> — không đợi hết combo. Combo ×3 = 3 lượt (lượt skip thứ 2 trở đi không skip bài của chính người tặng). Người tặng chưa có bài trong hàng chờ sẽ được giữ lượt, lần oder tới tự dùng. Danh sách <span id="giftCount">0</span> quà thật (ảnh + giá) được tải tự động từ TikTok khi mở phần mềm.</p>
+        <div class="gift-grid" id="giftCfg"></div>
+        <datalist id="giftNames"></datalist>
+      </div>
+
+      <div class="grid g2">
+        <div class="card">
+          <h3>🎵 Luật oder</h3>
+          <div class="form">
+            <div class="field"><label>Ai được oder</label>
+              <select data-path="requestMode"><option value="free">Mọi người</option><option value="follower">Chỉ người đã follow</option><option value="gift">Phải tặng quà trước</option></select></div>
+            <div class="field"><label>Chế độ “phải tặng quà”: tổng xu tối thiểu</label><input type="number" min="0" data-path="requestMinCoins" data-type="num"></div>
+            <div class="field"><label>Số bài mỗi người (tính cả bài đang phát) — 1 = phát xong mới oder tiếp</label><input type="number" min="0" data-path="maxPerUser" data-type="num"></div>
+            <div class="field"><label>Số bài tối đa trong hàng chờ</label><input type="number" min="1" data-path="maxQueue" data-type="num"></div>
+            <div class="field"><label>Độ dài bài tối đa người xem được oder (phút)</label><input type="number" min="1" data-path="maxDurationMin" data-type="num"></div>
+            <div class="field"><label>Thời gian chờ giữa 2 lần oder (giây)</label><input type="number" min="0" data-path="userCooldownSec" data-type="num"></div>
+            <div class="field"><label>Số phiếu !skip để bỏ bài</label><input type="number" min="1" data-path="voteSkipNeeded" data-type="num"></div>
+            <div class="field"><label>Thêm chữ khi tìm YouTube (vd: <code>lyrics</code>)</label><input data-path="searchSuffix"></div>
+          </div>
+          <label class="check"><input type="checkbox" data-path="blockDuplicates" data-type="bool"> Không nhận bài trùng với bài đang có</label>
+          <div class="field"><label>Bài vừa phát: chưa cho oder lại trong (phút, 0 = tắt)</label><input type="number" min="0" data-path="recentBlockMin" data-type="num"></div>
+          <label class="check"><input type="checkbox" data-path="modsCanSkip" data-type="bool"> Mod / chủ phòng gõ !skip là skip ngay</label>
+          <label class="check"><input type="checkbox" data-path="requesterCanSkip" data-type="bool"> Người oder gõ !skip bài của mình là skip ngay</label>
+        </div>
+
+        <div class="card">
+          <h3>⌨️ Lệnh chat <small>(cách nhau bằng dấu phẩy)</small></h3>
+          <div class="form one">
+            <div class="field"><label>Oder bài</label><input data-path="commands.request" data-type="list"></div>
+            <div class="field"><label>Skip / bầu skip</label><input data-path="commands.skip" data-type="list"></div>
+            <div class="field"><label>Huỷ bài mình vừa oder</label><input data-path="commands.remove" data-type="list"></div>
+            <div class="field"><label>Hỏi bài đang phát</label><input data-path="commands.song" data-type="list"></div>
+            <div class="field"><label>Xem vị trí bài của mình</label><input data-path="commands.queue" data-type="list"></div>
+          </div>
+          <h3 class="mt">⛔ Chặn</h3>
+          <div class="row"><input class="grow" id="banInput" placeholder="tên tài khoản cần chặn"><button class="btn" id="banBtn">Chặn</button></div>
+          <div class="chips bans" id="banList"></div>
+          <div class="field"><label>Từ khoá cấm trong tên bài (phẩy)</label><input data-path="bannedWords" data-type="list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>🎟️ Lượt quà đang giữ</h3><button class="btn ghost sm" id="creditsClear">Xoá hết</button></div>
+        <div class="muted" id="creditsList">Không có</div>
+      </div>
+    </section>
+
+    <!-- ============================================================ LOOK -->
+    <section class="page" id="page-look">
+      <div class="grid g-look">
+        <div class="col">
+          <div class="card">
+            <h3>🪶 Chế độ nhẹ cho máy</h3>
+            <p class="hint">Tắt nền động, hạt bay, hình MV, tim bay và rạp ghế để giảm tải cho OBS. Nhạc, lời bài hát và danh sách chờ vẫn hoạt động.</p>
+            <button class="btn primary" id="lowPower">🪶 Bật chế độ nhẹ</button>
+          </div>
+          <div class="card">
+            <h3>🔗 Link overlay</h3>
+            <div class="links" id="links"></div>
+            <p class="hint">Chỉ <b>một</b> overlay phát tiếng (cái mở đầu tiên). Các cái khác (xem thử, điện thoại) tự tắt tiếng để không bị phát trùng.</p>
+          </div>
+          <div class="card">
+            <h3>🎨 Giao diện</h3>
+            <div class="form">
+              <div class="field"><label>Bố cục</label><select data-path="overlay.layout"><option value="portrait">Dọc 1080×1920 (live điện thoại / dọc)</option><option value="landscape">Ngang 1920×1080</option></select></div>
+              <div class="field"><label>Nền</label><select data-path="overlay.background"><option value="aurora">Nền động (chọn kiểu bên cạnh)</option><option value="transparent">Trong suốt (đè lên camera — OBS)</option><option value="green">Phông xanh (chroma key)</option></select></div>
+              <div class="field"><label>Kiểu nền động</label><select data-path="overlay.bgEffect">
+                <option value="aurora">🌌 Aurora — đốm màu trôi + tia sáng</option>
+                <option value="galaxy">✨ Thiên hà — bay xuyên sao, sao băng</option>
+                <option value="neon">🌇 Neon synthwave — mặt trời sọc + lưới chạy</option>
+                <option value="waves">🌊 Sóng nhạc — sóng + cột phổ nhảy</option>
+                <option value="bokeh">🔮 Đèn bokeh — đốm sáng mờ bay lên</option>
+                <option value="cover">💿 Ảnh bài hát — ảnh bìa mờ + tia sáng</option>
+              </select></div>
+              <div class="field"><label>Độ sáng nền động (<span id="bgiV">85</span>%)</label><input type="range" min="0.2" max="1" step="0.05" data-path="overlay.bgIntensity" data-type="num"></div>
+              <div class="field"><label>Kiểu lời bài hát</label><select data-path="overlay.lyricStyle"><option value="code">Kiểu code (như &lt;p class="verse"&gt;)</option><option value="karaoke">Karaoke chữ to</option></select></div>
+              <div class="field"><label>Video MV</label><select data-path="overlay.videoMode"><option value="background">Nền mờ phía sau lời</option><option value="pip">Khung nhỏ ở góc</option><option value="off">Ẩn (chỉ nghe tiếng)</option></select></div>
+              <div class="field"><label>Mục tiêu tim</label><input type="number" min="1" data-path="overlay.likeGoal" data-type="num"></div>
+              <div class="field"><label>Màu chính</label><input type="color" data-path="overlay.accent"></div>
+              <div class="field"><label>Màu phụ</label><input type="color" data-path="overlay.accent2"></div>
+            </div>
+            <div class="form one">
+              <div class="field"><label>Chữ chạy (ticker)</label><input data-path="overlay.tickerText"></div>
+              <div class="field"><label>Dòng chữ lớn khi đang nhận bài</label><input data-path="overlay.openText"></div>
+              <div class="field"><label>Dòng chữ lớn khi ngưng nhận bài</label><input data-path="overlay.closedText"></div>
+              <div class="field"><label>Bài ví dụ trong khung “Cách oder” (vd: Nơi này có anh - Sơn Tùng)</label><input data-path="overlay.guideExample"></div>
+              <div class="field"><label>Tên file trên khung lời</label><input data-path="overlay.fileName"></div>
+            </div>
+            <div class="checks">
+              <label class="check"><input type="checkbox" data-path="overlay.showQueue" data-type="bool"> Danh sách chờ</label>
+              <label class="check"><input type="checkbox" data-path="overlay.showGuide" data-type="bool"> Khung “Cách oder” (trong danh sách chờ)</label>
+              <label class="check"><input type="checkbox" data-path="overlay.showGiftPanel" data-type="bool"> Bảng quà</label>
+              <label class="check"><input type="checkbox" data-path="overlay.showLikeGoal" data-type="bool"> Thanh mục tiêu tim</label>
+              <label class="check"><input type="checkbox" data-path="overlay.showTicker" data-type="bool"> Chữ chạy</label>
+              <label class="check"><input type="checkbox" data-path="overlay.showStatus" data-type="bool"> Dòng chữ lớn</label>
+              <label class="check"><input type="checkbox" data-path="overlay.showHearts" data-type="bool"> Tim bay khi thả tim</label>
+              <label class="check"><input type="checkbox" data-path="overlay.bgParticles" data-type="bool"> Nốt nhạc bay phía sau (cả khi nền trong suốt)</label>
+              <label class="check"><input type="checkbox" data-path="overlay.showJoins" data-type="bool"> Báo người vào phòng</label>
+            </div>
+          </div>
+        </div>
+        <div class="card preview-card">
+          <div class="card-head"><h3>👀 Xem trước (tắt tiếng)</h3><button class="btn ghost sm" id="reloadPreview">↻</button></div>
+          <div class="preview" id="previewBox"><iframe id="preview" src="/overlay?preview=1" title="Xem trước overlay"></iframe></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ BACKUP -->
+    <section class="page" id="page-backup">
+      <div class="grid g2">
+        <div class="card">
+          <h3>📀 Nhạc dự phòng</h3>
+          <p class="hint">Khi hàng chờ trống sẽ phát ngẫu nhiên từ danh sách này để live không bị im lặng.</p>
+          <label class="check"><input type="checkbox" data-path="useBackup" data-type="bool"> Bật nhạc dự phòng</label>
+          <label class="check"><input type="checkbox" data-path="interruptBackup" data-type="bool"> Có người oder thì dừng nhạc dự phòng và phát bài oder ngay</label>
+          <form class="row mt" id="bSearchForm"><input class="grow" id="bSearchQ" placeholder="Tìm bài để thêm…"><button class="btn primary">Tìm</button></form>
+          <ul class="results" id="bResults"></ul>
+        </div>
+        <div class="card">
+          <h3>Danh sách (<span id="bCount">0</span>)</h3>
+          <ul class="queue" id="bList"></ul>
+          <div class="empty" id="bEmpty">Chưa có bài dự phòng</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ STATS -->
+    <section class="page" id="page-stats">
+      <div class="stats" id="statCards"></div>
+      <div class="grid g2">
+        <div class="card"><div class="card-head"><h3>🏆 Top tặng quà</h3><button class="btn ghost sm" id="resetStats">Reset thống kê phiên live</button></div><ol class="top" id="topList"></ol></div>
+        <div class="card"><div class="card-head"><h3>🕘 Đã phát gần đây</h3><button class="btn ghost sm" id="clearHistory">Xoá</button></div><ul class="queue" id="histList"></ul></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ HELP -->
+    <section class="page" id="page-help">
+      <div class="card prose">
+        <h3>📖 Dùng nhanh trong 5 bước</h3>
+        <ol>
+          <li><b>Thêm overlay vào phần mềm live</b>: nguồn <i>Browser</i> trong OBS (hoặc <i>Link</i> trong TikTok LIVE Studio) với địa chỉ <code>http://localhost:3939/overlay</code>, kích thước <b>1080×1920</b> (dọc) hoặc <b>1920×1080</b> (ngang). OBS → Virtual Camera → LIVE Studio: bật <i>“Control audio via OBS”</i>, gửi âm thanh qua thiết bị ảo (ví dụ VB-CABLE) và chọn thiết bị đó trong LIVE Studio. OBS phát thẳng bằng stream key: bật ô này để hình và tiếng vào cùng mixer.</li>
+          <li><b>Lên live</b> trên TikTok như bình thường.</li>
+          <li>Ở tab <b>Điều khiển</b>, nhập tên tài khoản TikTok → <b>Kết nối</b>. Thấy “Đã kết nối” là xong.</li>
+          <li>Người xem gõ <code>!sr tên bài - ca sĩ</code> (hoặc <code>oder tên bài - ca sĩ</code>) để oder. Mỗi người <b>1 bài, tối đa 5 phút</b> — bài phát xong mới oder tiếp. <code>!skip</code> để bầu skip, <code>!xoa</code> huỷ bài của mình, <code>!list</code> xem vị trí.</li>
+          <li>Tặng đúng quà thật trên bảng quà (Finger Heart / Doughnut / Hat and Mustache — đổi ở tab <b>Quà &amp; luật oder</b>) là <b>chạy ngay</b>: đẩy bài lên đầu, skip, phát ngay bài mình oder.</li>
+        </ol>
+        <p>Chưa live vẫn thử được: dùng khung <b>🧪 Giả lập người xem</b> ở tab Điều khiển.</p>
+        <p>Hướng dẫn đầy đủ (OBS, TikTok LIVE Studio, live bằng điện thoại, xử lý lỗi): file <code>HUONG_DAN.md</code> trong thư mục cài đặt.</p>
+        <p class="warn">⚠️ Nhạc có bản quyền có thể bị TikTok tắt tiếng hoặc dừng live. Bạn tự chịu trách nhiệm về nội dung phát trên kênh của mình.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+  <div class="gp-modal" id="giftPicker" hidden>
+    <div class="gp-box">
+      <div class="gp-head"><h3 id="gpTitle">Chọn quà</h3><button class="ib" id="gpClose" title="Đóng">✕</button></div>
+      <div class="row"><input class="grow" id="gpSearch" placeholder="Tìm quà theo tên hoặc số xu (vd: rose, doughnut, 99)…"><span class="muted" id="gpCount"></span></div>
+      <p class="hint">Bấm 1 quà để chọn. Giữ <b>Ctrl</b> khi bấm để dùng thêm quà thứ 2 cho cùng hành động.</p>
+      <div class="gp-grid" id="gpGrid"></div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/dashboard.js"></script>
+</body>
+</html>

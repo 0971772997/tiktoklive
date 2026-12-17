@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overlay · TikTok LIVE Music</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/overlay.css">
+</head>
+<body>
+  <div id="stage">
+    <div id="bg">
+      <div class="bg-art" id="bgArt"></div>
+      <div class="bg-rays"></div>
+      <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+      <div class="bg-vignette"></div>
+    </div>
+    <canvas id="bgfx"></canvas>
+
+    <section id="giftPanel" class="glass widget glow-border">
+      <header><span class="hico gift-shake">🎁</span> Tặng quà — chạy ngay lập tức<span class="gp-tip" id="gpTip"></span></header>
+      <div id="giftRows"></div>
+    </section>
+
+    <div id="status"><span id="statusText"></span><span id="statusSub"></span></div>
+
+    <main id="panel">
+      <div class="screen glass glow-border" id="screen">
+        <div class="titlebar">
+          <i class="dot r"></i><i class="dot y"></i><i class="dot g"></i>
+          <span class="fname" id="fname">tiktok-live.lyrics.html</span>
+          <span class="live-badge"><i></i>LIVE</span>
+        </div>
+        <div class="lyrics" id="lyrics"><div class="lyrics-inner" id="lyricsInner"></div></div>
+        <div class="statusbar">
+          <span id="lnInfo">Ln 1 / 1</span>
+          <span id="lySrc">UTF-8 · synced lyrics</span>
+        </div>
+        <div class="video-box" id="videoBox">
+          <div id="ytHolder"><div id="yt"></div></div>
+          <img id="videoThumb" alt="" referrerpolicy="no-referrer">
+          <span class="vb-tag">MV</span>
+        </div>
+        <div class="glitch" id="glitch"></div>
+      </div>
+
+      <aside class="side">
+        <div class="ticker glass" id="ticker"><div class="ticker-track" id="tickerTrack"><span id="tickerText"></span></div></div>
+        <div class="queue glass">
+          <div class="q-head"><span>Danh sách chờ</span><b id="qCount">0 bài</b></div>
+          <ul id="queueList"></ul>
+          <div class="q-more" id="qMore"></div>
+          <div class="q-empty" id="qEmpty"><div class="q-empty-ico">🎶</div><div>Hàng chờ đang trống</div><small>Oder ngay bài bạn thích nào!</small></div>
+          <div class="q-guide" id="qGuide">
+            <div class="qg-row"><span class="qg-lbl" id="qgLbl">📝 CÁCH ODER</span><span class="qg-cmd"><code id="qgCmd">!sr tên bài - ca sĩ</code></span></div>
+            <div class="qg-tip" id="qgTip"></div>
+          </div>
+        </div>
+      </aside>
+
+      <footer class="now glass" id="now">
+        <div class="vinyl" id="vinyl">
+          <div class="disc"><div class="label"><img id="npArt" alt="" referrerpolicy="no-referrer"></div></div>
+          <div class="arm"></div>
+        </div>
+        <div class="np-info">
+          <div class="np-label"><span class="np-dot"></span><span id="npLabel">NOW PLAYING</span><span class="np-badge" id="npBadge"></span></div>
+          <div class="np-title"><span id="npTitle">Chưa có bài nào</span></div>
+          <div class="np-meta"><span id="npArtist"></span><span class="np-req" id="npReq"></span></div>
+          <div class="progress"><div class="bar" id="npBar"><i></i></div></div>
+          <div class="times"><span id="npCur">0:00</span><span class="np-vote" id="npVote"></span><span id="npDur">0:00</span></div>
+        </div>
+        <div class="eq" id="eq"></div>
+      </footer>
+    </main>
+
+    <div id="likeGoal" class="glass">
+      <span class="lg-heart">❤️</span>
+      <div class="lg-bar"><i id="lgFill"></i></div>
+      <span class="lg-text" id="lgText">0 / 5.000</span>
+      <span class="lg-extra" id="lgExtra"></span>
+    </div>
+
+    <!-- Rạp nhạc: người xem gõ "Tham gia" để có nhân vật ngồi ghế -->
+    <section id="hall" hidden>
+      <div class="hall-floor"></div>
+      <div class="hall-glow"></div>
+      <div class="hall-head">
+        <span class="hall-tag">🎬 RẠP NHẠC</span>
+        <span class="hall-info" id="hallInfo"></span>
+        <span class="hall-wait" id="hallWait"></span>
+      </div>
+      <div class="hall-live" id="hallLive"></div>
+      <div id="seatRows"></div>
+      <div id="seatFx"></div>
+    </section>
+
+    <div id="toasts"></div>
+    <div id="joinFeed"></div>
+    <div id="hearts"></div>
+    <div id="bigAlert"></div>
+    <canvas id="fxCanvas"></canvas>
+    <div id="flash"></div>
+  </div>
+
+  <button id="unmute" hidden>🔊 Bấm vào đây để bật nhạc<small>Trình duyệt chặn tự phát tiếng. Trong OBS / TikTok LIVE Studio sẽ không gặp.</small></button>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/overlay.js"></script>
+</body>
+</html>

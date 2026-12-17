@@ -1,0 +1,179 @@
+// Tìm bài trên YouTube (đọc trang kết quả tìm kiếm, không cần API key)
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const HEADERS = {
+  'user-agent': UA,
+  'accept-language': 'vi-VN,vi;q=0.9,en;q=0.8',
+  cookie: 'CONSENT=YES+cb; SOCS=CAI'
+};
+
+export function parseYouTubeId(text) {
+  const m = String(text || '').match(
+    /(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/|music\.youtube\.com\/watch\?v=)([A-Za-z0-9_-]{11})/
+  );
+  return m ? m[1] : null;
+}
+
+export function parseDuration(str) {
+  if (!str) return 0;
+  const parts = String(str).trim().split(':').map((n) => parseInt(n, 10));
+  if (parts.some((n) => Number.isNaN(n))) return 0;
+  return parts.reduce((acc, n) => acc * 60 + n, 0);
+}
+
+export function thumb(videoId) {
+  return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+}
+
+function extractJson(html, marker) {
+  const start = html.indexOf(marker);
+  if (start < 0) return null;
+  let i = html.indexOf('{', start);
+  if (i < 0) return null;
+  // Đếm ngoặc để cắt đúng object JSON (bỏ qua ngoặc nằm trong chuỗi)
+  let depth = 0, inStr = false, esc = false;
+  for (let j = i; j < html.length; j++) {
+    const c = html[j];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === '\\') esc = true;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}') {
+      depth--;
+      if (depth === 0) {
+        try { return JSON.parse(html.slice(i, j + 1)); } catch { return null; }
+      }
+    }
+  }
+  return null;
+}
+
+function textOf(t) {
+  if (!t) return '';
+  if (typeof t === 'string') return t;
+  if (t.simpleText) return t.simpleText;
+  if (t.content) return t.content;
+  if (Array.isArray(t.runs)) return t.runs.map((r) => r.text).join('');
+  return '';
+}
+
+function collect(node, out, limit) {
+  if (!node || typeof node !== 'object' || out.length >= limit) return;
+  if (Array.isArray(node)) {
+    for (const n of node) collect(n, out, limit);
+    return;
+  }
+  if (node.videoRenderer && node.videoRenderer.videoId) {
+    const v = node.videoRenderer;
+    const lengthText = textOf(v.lengthText);
+    out.push({
+      videoId: v.videoId,
+      title: textOf(v.title),
+      author: textOf(v.ownerText) || textOf(v.longBylineText) || textOf(v.shortBylineText),
+      duration: parseDuration(lengthText),
+      isLive: !lengthText,
+      thumbnail: thumb(v.videoId)
+    });
+    return;
+  }
+  if (node.lockupViewModel && node.lockupViewModel.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO') {
+    const l = node.lockupViewModel;
+    const meta = l.metadata?.lockupMetadataViewModel;
+    const json = JSON.stringify(l);
+    const dur = json.match(/"text":"(\d{1,2}:\d{2}(?::\d{2})?)"/);
+    const rows = meta?.metadata?.contentMetadataViewModel?.metadataRows || [];
+    const author = rows[0]?.metadataParts?.[0]?.text?.content || '';
+    out.push({
+      videoId: l.contentId,
+      title: meta?.title?.content || '',
+      author,
+      duration: dur ? parseDuration(dur[1]) : 0,
+      isLive: !dur,
+      thumbnail: thumb(l.contentId)
+    });
+    return;
+  }
+  for (const k of Object.keys(node)) collect(node[k], out, limit);
+}
+
+async function getText(url, timeoutMs = 10000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { headers: HEADERS, signal: ctrl.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.text();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+export async function searchYouTube(query, limit = 10) {
+  const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query) + '&sp=EgIQAQ%253D%253D&hl=vi&gl=VN';
+  const html = await getText(url);
+  const data = extractJson(html, 'var ytInitialData');
+  if (!data) throw new Error('Không đọc được kết quả YouTube');
+  const out = [];
+  collect(data, out, limit * 2);
+  const seen = new Set();
+  return out.filter((v) => v.videoId && !seen.has(v.videoId) && seen.add(v.videoId)).slice(0, limit);
+}
+
+// Lấy thông tin 1 video: tiêu đề, thời lượng, có cho nhúng (embed) không
+export async function getVideoInfo(videoId) {
+  const html = await getText('https://www.youtube.com/watch?v=' + videoId + '&hl=vi');
+  const pr = extractJson(html, 'var ytInitialPlayerResponse');
+  if (!pr) throw new Error('Không đọc được thông tin video');
+  const d = pr.videoDetails || {};
+  const ps = pr.playabilityStatus || {};
+  const captionTracks = pr.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
+  return {
+    videoId,
+    title: d.title || '',
+    author: d.author || '',
+    duration: parseInt(d.lengthSeconds || '0', 10) || 0,
+    isLive: !!d.isLiveContent && !(parseInt(d.lengthSeconds || '0', 10) > 0),
+    playable: ps.status === 'OK',
+    playableInEmbed: ps.playableInEmbed !== false,
+    reason: ps.reason || '',
+    captionTracks,
+    thumbnail: thumb(videoId)
+  };
+}
+
+// Lấy caption track của chính video và mốc thời gian YouTube (JSON3).
+// Không suy diễn lời từ kho ngoài; thiếu caption thì trả null.
+export async function getYouTubeCaptions(videoId, tracks = null) {
+  if (!tracks) {
+    const html = await getText('https://www.youtube.com/watch?v=' + encodeURIComponent(videoId) + '&hl=vi');
+    const pr = extractJson(html, 'var ytInitialPlayerResponse');
+    tracks = pr?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
+  }
+  if (!Array.isArray(tracks) || !tracks.length) return null;
+
+  const selected = [...tracks].sort((a, b) => {
+    const rank = (t) => (String(t.languageCode || '').toLowerCase().startsWith('vi') ? 100 : 0) + (t.kind === 'asr' ? 0 : 20);
+    return rank(b) - rank(a);
+  })[0];
+  if (!selected?.baseUrl) return null;
+
+  const url = new URL(selected.baseUrl);
+  url.searchParams.set('fmt', 'json3');
+  const response = await getText(url.toString(), 4000);
+  let data;
+  try { data = JSON.parse(response); } catch { return null; }
+  const lines = [];
+  for (const event of data.events || []) {
+    if (!Array.isArray(event.segs) || !Number.isFinite(Number(event.tStartMs))) continue;
+    const text = event.segs.map((seg) => seg.utf8 || '').join('').replace(/\u200b/g, '').trim();
+    if (!text) continue;
+    const t = Math.max(0, Number(event.tStartMs) / 1000);
+    const prev = lines[lines.length - 1];
+    if (prev && Math.abs(prev.t - t) < 0.01 && prev.text === text) continue;
+    lines.push({ t: Math.round(t * 100) / 100, text });
+  }
+  return lines.length ? { lines, language: selected.languageCode || '', track: selected.name?.simpleText || selected.name?.runs?.map((x) => x.text).join('') || '' } : null;
+}

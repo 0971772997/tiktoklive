@@ -1,0 +1,21 @@
+{
+  "name": "tiktok-live-music",
+  "version": "1.0.0",
+  "description": "He thong phat nhac theo yeu cau cho TikTok LIVE: oder bang chat, tang qua de day bai / skip / phat ngay, overlay hieu ung dong.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.22.3",
+    "pg": "^8.23.1",
+    "socket.io": "^4.8.4",
+    "tiktok-live-connector": "^2.6.0"
+  }
+}
