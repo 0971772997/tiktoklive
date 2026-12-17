@@ -207,6 +207,7 @@ Overlay mở được trên điện thoại cùng wifi với máy tính (máy t�
 - **Hàng chờ**: kéo thả để đổi thứ tự; 🚀 đẩy lên đầu, ▶ phát ngay, ✕ xoá, ⛔ chặn người oder.
 - **Thêm bài (chủ phòng)**: tìm theo tên bài + tác giả, chọn đúng video trong kết quả; hoặc dán link YouTube.
 - Video được phát trực tiếp bằng trình phát YouTube trên overlay. Ứng dụng không tải lời hay phụ đề; mỗi lượt tìm bài chỉ cần tìm kiếm YouTube, không gọi thêm metadata/caption cho video.
+- Tìm kiếm thêm gợi ý “music” để ưu tiên bài hát và tự bỏ qua kết quả nhận diện là phim đầy đủ, tập phim, trailer hoặc teaser (ví dụ “Tập 2”). Link YouTube dán trực tiếp là lựa chọn thủ công nên không qua bộ lọc này.
 - **Nhạc dự phòng**: tab 📀 — thêm vài bài để khi hết hàng chờ live không bị im lặng. Có người oder thì nhạc dự phòng tự nhường.
 - **Thống kê**: tab 📊 — tim, follow, xu quà, top tặng quà, lịch sử bài (bấm “+ Phát lại”). Đầu mỗi phiên live bấm **Reset thống kê phiên live**.
 

@@ -35,6 +35,38 @@ test('YouTube search caches results and coalesces identical requests', async () 
   }
 });
 
+test('YouTube search skips full movies, trailers, and episodes but keeps music videos', async () => {
+  const originalFetch = globalThis.fetch;
+  let requestedUrl = '';
+  const video = (videoId, title) => ({
+    videoRenderer: {
+      videoId,
+      title: { simpleText: title },
+      lengthText: { simpleText: '3:56' },
+      ownerText: { simpleText: 'Radiohead' }
+    }
+  });
+  globalThis.fetch = async (url) => {
+    requestedUrl = String(url);
+    return new Response(`var ytInitialData = ${JSON.stringify({
+      results: [
+        video('movieclip01', 'Creep - Full Movie'),
+        video('trailer0001', 'Creep Official Trailer'),
+        video('episode0001', 'Tập 2 : Ngọc Kem và Việt Thạch Thất'),
+        video('musicvideo1', 'Creep (Official Music Video)')
+      ]
+    })}`, { status: 200 });
+  };
+
+  try {
+    const results = await searchYouTube('unique instrumental-only search test', 3);
+    assert.deepEqual(results.map((result) => result.videoId), ['musicvideo1']);
+    assert.match(new URL(requestedUrl).searchParams.get('search_query'), /music$/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('YouTube 429 respects Retry-After and fails fast during cooldown', async () => {
   const originalFetch = globalThis.fetch;
   const originalNow = Date.now;

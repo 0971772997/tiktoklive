@@ -78,6 +78,14 @@ function textOf(t) {
   return '';
 }
 
+function isNonMusicVideo(title) {
+  const normalized = String(title || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  return /\b(?:full\s+(?:movie|film|episode|drama)|movie\s+(?:recap|explained|clip)|film\s+scene|(?:official\s+)?trailer|teaser|(?:tap|episode)\s*\d+|s\d{1,2}\s*e\d{1,2}|season\s+\d+|phim\s+(?:full|bo|ngan)|full\s+tap|tap\s+phim|tron\s+bo)\b/.test(normalized);
+}
+
 function collect(node, out, limit) {
   if (!node || typeof node !== 'object' || out.length >= limit) return;
   if (Array.isArray(node)) {
@@ -172,14 +180,19 @@ export async function searchYouTube(query, limit = 10) {
   let request = searchInFlight.get(key);
   if (!request) {
     request = (async () => {
-      const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query) + '&sp=EgIQAQ%253D%253D&hl=vi&gl=VN';
+      const searchText = String(query || '').trim();
+      const normalizedText = searchText.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const searchQuery = /\b(?:music|song|audio|nhac|bai hat)\b/i.test(normalizedText) ? searchText : `${searchText} music`;
+      const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(searchQuery) + '&sp=EgIQAQ%253D%253D&hl=vi&gl=VN';
       const html = await getText(url);
       const data = extractJson(html, 'var ytInitialData');
       if (!data) throw new Error('Không đọc được kết quả YouTube');
       const out = [];
-      collect(data, out, limit * 2);
+      collect(data, out, limit * 4);
       const seen = new Set();
-      const results = out.filter((v) => v.videoId && !seen.has(v.videoId) && seen.add(v.videoId)).slice(0, limit);
+      const results = out
+        .filter((v) => v.videoId && !isNonMusicVideo(v.title) && !seen.has(v.videoId) && seen.add(v.videoId))
+        .slice(0, limit);
       searchCache.set(key, { results, expiresAt: Date.now() + SEARCH_CACHE_MS });
       if (searchCache.size > 200) searchCache.delete(searchCache.keys().next().value);
       return results;
