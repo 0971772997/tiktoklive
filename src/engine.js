@@ -315,16 +315,17 @@ export class Engine extends EventEmitter {
     const lim = Math.max(1, Number(maxMin) || 5);
     const maxDur = lim * 60;
     const lyrics = await findLyrics({ title: query, duration: maxDur });
-    if (!lyrics) throw new Error('Không tìm thấy lời bài phù hợp');
-    const duration = Math.min(Number(lyrics.duration) || maxDur, maxDur);
-    const videoId = `lrclib:${crypto.createHash('sha1').update(`${lyrics.track}|${lyrics.artist}`).digest('hex').slice(0, 16)}`;
+    const title = lyrics?.track || cleanTitle(query) || query;
+    const author = lyrics?.artist || '';
+    const duration = Math.min(Number(lyrics?.duration) || maxDur, maxDur);
+    const videoId = `lrclib:${crypto.createHash('sha1').update(`${title}|${author}`).digest('hex').slice(0, 16)}`;
     return {
       videoId,
-      title: lyrics.track || query,
-      author: lyrics.artist || '',
+      title,
+      author,
       duration,
       thumbnail: '',
-      lyrics,
+      lyrics: lyrics || { track: title, artist: author, duration, synced: null, plain: null, approx: false },
       alternates: []
     };
   }
@@ -664,20 +665,10 @@ export class Engine extends EventEmitter {
   }
 
   playerError({ uid, videoId, code }) {
-    if (!this.current || uid !== this.current.uid || videoId !== this.current.videoId) return;
-    const alt = (this.current.alternates || []).shift();
-    if (alt) {
-      this.log(`⚠ Video ${videoId} lỗi (${code}) — thử bản khác`, 'warn');
-      this.current.videoId = alt;
-      this.current.thumbnail = thumb(alt);
-      this.current.duration = 0;
-      this.position = 0;
-      this.changed();
-      return;
-    }
-    this.fx({ type: 'info', icon: '⚠️', text: `Không phát được "${this.current.title}", chuyển bài` });
-    this.log(`⚠ Không phát được ${this.current.title} (lỗi ${code})`, 'warn');
-    this.playNext('error');
+    // Ở chế độ lời: không còn trình phát YouTube. Sự kiện lỗi cũ/stale từ overlay
+    // không được phép chuyển hoặc xóa bài.
+    if (!this.current || uid !== this.current.uid) return;
+    this.log(`ℹ Overlay cũ báo lỗi player (${code}); chế độ lời không dùng trình phát video`, 'info');
   }
 
   // ---------------------------------------------------------------- admin

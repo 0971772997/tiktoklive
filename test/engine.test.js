@@ -159,11 +159,9 @@ test('trình phát báo hết bài / lỗi -> chuyển bản dự phòng rồi c
   await e.onChat({ user: user('a'), text: '!sr bai a' });
   const cur = e.current;
   e.playerError({ uid: cur.uid, videoId: cur.videoId, code: 150 });
-  assert.equal(e.current.videoId, 'alt1');
+  assert.equal(e.current.uid, cur.uid);
   e.playerError({ uid: cur.uid, videoId: 'alt1', code: 150 });
-  assert.equal(e.current.requester.uniqueId, 'a');
-  e.playerEnded({ uid: e.current.uid });
-  assert.equal(e.current, null);
+  assert.equal(e.current.uid, cur.uid);
 });
 
 test('admin: di chuyển, đẩy lên đầu, xoá', async () => {
@@ -195,6 +193,21 @@ test('tiện ích: LRC, tên bài, link YouTube', () => {
   assert.equal(parseYouTubeId('https://www.youtube.com/watch?v=XFkzRNyygfk&t=3'), 'XFkzRNyygfk');
   assert.equal(parseYouTubeId('creep radiohead'), null);
   assert.equal(parseDuration('1:02:03'), 3723);
+});
+
+test('không tìm thấy lời vẫn giữ bài và đánh dấu chưa có lời', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json([], { status: 200 });
+  try {
+    const engine = new Engine(memStore());
+    const song = await engine.resolveSong('bai xot nhat');
+    assert.equal(song.title, 'bai xot nhat');
+    assert.equal(song.duration > 0, true);
+    assert.equal(song.lyrics.synced, null);
+    assert.equal(song.lyrics.plain, null);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('tìm tên bài lấy lời, không gọi YouTube metadata hoặc phụ đề', async () => {
