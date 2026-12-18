@@ -159,11 +159,7 @@ body.landscape #statusText { font-size: 46px; }
 #ytHolder iframe { width: 1px; height: 1px; border: 0; pointer-events: none; }
 .lyrics-panel { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 8cqh 6cqw; text-align: center; background: radial-gradient(circle at 50% 20%, rgba(34,211,238,.12), transparent 45%), linear-gradient(145deg, rgba(124,58,237,.18), rgba(255,61,127,.10)); }
 .lyrics-label { margin-bottom: 3cqh; font: 800 1.8cqh var(--mono); letter-spacing: .22em; color: var(--a2); }
-.lyrics-lines { display: flex; flex-direction: column; gap: 1.2cqh; max-height: 72cqh; overflow: hidden; }
-.lyric-line { font: 800 4.2cqh var(--sans); line-height: 1.25; color: rgba(255,255,255,.42); text-shadow: 0 3px 18px rgba(0,0,0,.8); transition: color .25s, transform .25s, opacity .25s; }
-.lyric-line.prev, .lyric-line.next { opacity: .65; }
-.lyric-line.active { color: #fff; opacity: 1; transform: scale(1.04); text-shadow: 0 0 20px rgba(34,211,238,.55), 0 3px 18px rgba(0,0,0,.9); }
-.live-caption { position: absolute; left: 8%; right: 8%; bottom: 5cqh; min-height: 8cqh; display: flex; align-items: center; justify-content: center; padding: 1.2cqh 2cqw; border-radius: 1.4cqh; background: rgba(0,0,0,.72); border: 1px solid rgba(255,255,255,.12); font: 800 3.2cqh var(--sans); line-height: 1.25; color: #fff; text-shadow: 0 2px 8px #000; }
+.live-caption { width: 84%; min-height: 16cqh; max-height: 42cqh; margin: 0 auto; display: flex; align-items: center; justify-content: center; padding: 3cqh 4cqw; border-radius: 2cqh; background: rgba(0,0,0,.72); border: 1px solid rgba(255,255,255,.12); font: 800 5cqh var(--sans); line-height: 1.35; color: #fff; text-shadow: 0 2px 12px #000; overflow: hidden; }
 
 .glitch { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 4; }
 .screen.swap .glitch { animation: glitch .75s steps(1) both; background: repeating-linear-gradient(0deg, rgba(34, 211, 238, .25) 0 3px, transparent 3px 9px); }

@@ -288,15 +288,14 @@
     $('npVote').textContent = cur && v.votes > 0 ? `🗳 ${v.votes}/${v.needed} skip` : (S.paused && cur ? '⏸ tạm dừng' : '');
   }
   function renderLyrics(pos) {
-    const linesEl = $('lyricsLines');
     const captionEl = $('liveCaption');
     if (!S?.current) {
-      linesEl.innerHTML = '<div class="lyric-line muted">Chọn một bài để hiển thị lời</div>';
+      captionEl.textContent = 'Chọn một bài để hiển thị lời';
       return;
     }
     const lyrics = S.current.lyrics;
     if (!lyrics) {
-      linesEl.innerHTML = '<div class="lyric-line muted">Đang tải lời bài hát…</div>';
+      captionEl.textContent = 'Đang tải lời bài hát…';
       return;
     }
     const captions = Array.isArray(S.current.captions) ? S.current.captions : [];
@@ -306,34 +305,27 @@
         if (captions[i].t <= pos) captionIndex = i;
         else break;
       }
-      const caption = captionIndex >= 0 ? captions[captionIndex]?.text : '';
-      $('liveCaption').hidden = !caption;
-      $('liveCaption').textContent = caption || '';
-    } else {
-      $('liveCaption').hidden = true;
+      captionEl.textContent = captionIndex >= 0 ? (captions[captionIndex]?.text || '') : '';
+      return;
     }
     if (lyrics.plain) {
       const plainLines = String(lyrics.plain).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-      if (!plainLines.length) return;
+      if (!plainLines.length) {
+        captionEl.textContent = '';
+        return;
+      }
       const active = S.current.duration ? Math.min(plainLines.length - 1, Math.floor(pos / Math.max(1, S.current.duration / plainLines.length))) : 0;
-      linesEl.innerHTML = plainLines.slice(Math.max(0, active - 1), active + 3).map((text, i) => {
-        const actual = Math.max(0, active - 1) + i;
-        return `<div class="lyric-line ${actual === active ? 'active' : 'next'}">${esc(text)}</div>`;
-      }).join('');
+      captionEl.textContent = plainLines[active] || '';
       return;
     }
     const synced = Array.isArray(lyrics.synced) ? lyrics.synced : [];
     if (!synced.length) {
-      linesEl.innerHTML = '<div class="lyric-line muted">Chưa có lời đồng bộ cho bài này</div>';
+      captionEl.textContent = '';
       return;
     }
     let active = 0;
     for (let i = 0; i < synced.length; i++) if (synced[i].t <= pos) active = i;
-    const visible = synced.slice(Math.max(0, active - 1), active + 3);
-    linesEl.innerHTML = visible.map((line) => {
-      const rel = line.t === synced[active].t ? 'active' : (line.t < synced[active].t ? 'prev' : 'next');
-      return `<div class="lyric-line ${rel}">${esc(line.text || '♪')}</div>`;
-    }).join('');
+    captionEl.textContent = synced[active]?.text || '';
   }
 
   // ------------------------------------------------------------ like goal

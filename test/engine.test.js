@@ -1,5 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Engine } from '../src/engine.js';
 import { parseLRC, cleanTitle } from '../src/lyrics.js';
 import { parseYouTubeId, parseDuration } from '../src/youtube.js';
@@ -363,6 +364,12 @@ test('tên ca sĩ gọn: nhiều tên thì giữ tên có trong tiêu đề vide
   assert.equal(e.tidyArtist('Don Raemo; Double X; Nguyễn Trọng Tài', 'HONGKONG1 (Official) - Nguyễn Trọng Tài x San Ji x Double X PLAN B'), 'Double X, Nguyễn Trọng Tài');
   assert.equal(e.tidyArtist('Sơn Tùng M-TP', 'Nơi này có anh'), 'Sơn Tùng M-TP');
   assert.equal(e.tidyArtist('A; B; C', 'không khớp'), 'A, B');
+});
+
+test('overlay chỉ hiển thị một dòng lời/caption duy nhất', () => {
+  const html = readFileSync(new URL('../public/overlay.html', import.meta.url), 'utf8');
+  assert.match(html, /id="liveCaption"/);
+  assert.doesNotMatch(html, /id="lyricsLines"/);
 });
 
 test('nâng cấp v3: nền trong suốt -> nền động', async () => {
