@@ -266,6 +266,16 @@ test('tìm tên bài lấy lời và âm thanh YouTube, không gọi metadata ho
 });
 
 // ---------------------------------------------------------------- luật mới
+test('oder lại bài cũ sau khi bài phát xong', async () => {
+  assert.equal(e.settings.recentBlockMin, 0);
+  await e.onChat({ user: user('a'), text: '!sr bai mot' });
+  const firstUid = e.current.uid;
+  e.playerEnded({ uid: firstUid });
+  assert.equal(e.current, null);
+  const again = await e.onChat({ user: user('a'), text: '!sr bai mot' });
+  assert.equal(again.ok, true);
+});
+
 test('mỗi người 1 bài: bài đang phát hoặc đang chờ thì chưa được oder tiếp', async () => {
   assert.equal(e.settings.maxPerUser, 1);
   assert.equal(e.settings.maxDurationMin, 5);
@@ -369,18 +379,24 @@ test('nâng cấp v3: nền trong suốt -> nền động', async () => {
   assert.equal(e.settings.overlay.bgIntensity, 1);
 });
 
-test('bài vừa phát trong 30 phút chưa được oder lại, quá 30 phút hoặc chủ phòng thì được', async () => {
+test('bài vừa phát xong có thể được oder lại ngay', async () => {
   const { Engine } = await import('../src/engine.js');
   const e2 = new Engine({ load: (k, d) => d, save: () => {} });
   const fx2 = [];
   e2.on('fx', (d) => fx2.push(d));
-  e2.history = [{ videoId: 'vid1', title: 'Bài cũ', source: 'chat', endedAt: Date.now() - 10 * 60000 }];
   const found = { videoId: 'vid1', title: 'Bài cũ', duration: 200 };
   e2.resolveSong = async () => found;
-  await e2.request(user('p1'), 'bài cũ', 'chat');
-  assert.equal(e2.queue.length + (e2.current ? 1 : 0), 0);
-  assert.match(fx2.at(-1).reason, /vừa phát xong — 20 phút nữa/);
-  e2.history[0].endedAt = Date.now() - 31 * 60000;
-  await e2.request(user('p1'), 'bài cũ', 'chat');
+  const ownerRequest = await e2.request(user('p1'), 'bài cũ', 'chat');
+  assert.equal(ownerRequest.ok, true);
   assert.equal(e2.current?.videoId, 'vid1');
+
+  e2.playerEnded({ uid: e2.current.uid });
+  assert.equal(e2.current, null);
+
+  const ownerRepeat = await e2.request(user('p1'), 'bài cũ', 'chat');
+  assert.equal(ownerRepeat.ok, true);
+  e2.playerEnded({ uid: e2.current.uid });
+
+  const otherRepeat = await e2.request(user('p2'), 'bài cũ', 'chat');
+  assert.equal(otherRepeat.ok, true);
 });

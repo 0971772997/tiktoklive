@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS = {
   maxDurationMin: 5,          // bài dài hơn số phút này sẽ không nhận
   userCooldownSec: 0,
   blockDuplicates: true,
-  recentBlockMin: 30,         // bài vừa phát trong bấy nhiêu phút thì người xem chưa oder lại được (0 = tắt)
+  recentBlockMin: 0,          // cho phép oder lại bài sau khi bài đó phát xong
   voteSkipNeeded: 5,          // số người gõ !skip để bỏ qua bài
   modsCanSkip: true,          // mod/chủ phòng gõ !skip là skip ngay
   requesterCanSkip: true,     // người oder gõ !skip bài của mình là skip ngay
@@ -98,6 +98,8 @@ const OLD_TICKER = 'Mn cho mình 1 tim và 1 fl nhé! ❤️  Gõ  !sr <tên bà
 export function migrateSettings(saved) {
   const s = saved && typeof saved === 'object' ? saved : {};
   const v = Number(s.settingsVersion) || 1;
+  const repeatLimitChanged = Number(s.recentBlockMin) !== 0;
+  if (repeatLimitChanged) s.recentBlockMin = 0;
   if (v < 2) {
     // v2: mỗi người 1 bài ≤ 5 phút; quà thật (theo tên) chạy ngay; bỏ bảng Top tặng quà
     s.maxPerUser = 1;
@@ -118,7 +120,7 @@ export function migrateSettings(saved) {
     // v3: thêm nền động phía sau — bật nền động thay cho nền trong suốt
     if (s.overlay && (!s.overlay.background || s.overlay.background === 'transparent')) s.overlay.background = 'aurora';
   }
-  const migrated = v < SETTINGS_VERSION;
+  const migrated = v < SETTINGS_VERSION || repeatLimitChanged;
   s.settingsVersion = SETTINGS_VERSION;
   return { settings: s, migrated };
 }
