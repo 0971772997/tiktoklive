@@ -366,10 +366,10 @@ test('tên ca sĩ gọn: nhiều tên thì giữ tên có trong tiêu đề vide
   assert.equal(e.tidyArtist('A; B; C', 'không khớp'), 'A, B');
 });
 
-test('overlay chỉ hiển thị một dòng lời/caption duy nhất', () => {
+test('overlay hiển thị ảnh cover thay cho lời/caption', () => {
   const html = readFileSync(new URL('../public/overlay.html', import.meta.url), 'utf8');
-  assert.match(html, /id="liveCaption"/);
-  assert.doesNotMatch(html, /id="lyricsLines"/);
+  assert.match(html, /id="coverArt"/);
+  assert.doesNotMatch(html, /liveCaption|lyricsLines|live-caption|lyrics-panel/);
 });
 
 test('nâng cấp v3: nền trong suốt -> nền động', async () => {

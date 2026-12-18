@@ -152,14 +152,17 @@ body.landscape #statusText { font-size: 46px; }
 @keyframes shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 @keyframes statusIn { from { opacity: 0; transform: translateY(30px) scale(.9); filter: blur(8px); } }
 
-/* ------------------------------------------------------------------ Lời bài hát */
+/* ------------------------------------------------------------------ Cover art theo nhịp */
 .screen { position: relative; grid-column: 1; grid-row: 1; overflow: hidden; border-radius: 24px; background: #000; }
 .video-box { position: absolute; inset: 0; overflow: hidden; background: #000; z-index: 0; pointer-events: none; container-type: size; }
 #ytHolder { position: fixed; left: -2000px; top: -2000px; width: 1px; height: 1px; overflow: hidden; }
 #ytHolder iframe { width: 1px; height: 1px; border: 0; pointer-events: none; }
-.lyrics-panel { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 8cqh 6cqw; text-align: center; background: radial-gradient(circle at 50% 20%, rgba(34,211,238,.12), transparent 45%), linear-gradient(145deg, rgba(124,58,237,.18), rgba(255,61,127,.10)); }
-.lyrics-label { margin-bottom: 3cqh; font: 800 1.8cqh var(--mono); letter-spacing: .22em; color: var(--a2); }
-.live-caption { width: 84%; min-height: 16cqh; max-height: 42cqh; margin: 0 auto; display: flex; align-items: center; justify-content: center; padding: 3cqh 4cqw; border-radius: 2cqh; background: rgba(0,0,0,.72); border: 1px solid rgba(255,255,255,.12); font: 800 5cqh var(--sans); line-height: 1.35; color: #fff; text-shadow: 0 2px 12px #000; overflow: hidden; }
+.cover-panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; text-align: center; background: radial-gradient(circle at 50% 45%, rgba(34,211,238,.18), transparent 38%), linear-gradient(145deg, rgba(124,58,237,.22), rgba(255,61,127,.14)); }
+.cover-art { width: 45cqh; height: 45cqh; object-fit: cover; border-radius: 50%; border: 1.2cqh solid rgba(255,255,255,.12); box-shadow: 0 0 5cqh rgba(34,211,238,.28), 0 3cqh 8cqh rgba(0,0,0,.75); transform: scale(calc(.94 + var(--beat) * .06)); transition: transform 90ms linear; }
+body.playing .cover-art { animation: coverSpin 14s linear infinite; }
+@keyframes coverSpin { to { rotate: 360deg; } }
+.cover-rings { position: absolute; width: 58cqh; height: 58cqh; border-radius: 50%; border: .5cqh solid rgba(255,255,255,.10); box-shadow: 0 0 3cqh rgba(255,61,127,.18); transform: scale(calc(.92 + var(--beat) * .12)); transition: transform 110ms linear; }
+.cover-title { max-width: 82%; font: 900 3.5cqh var(--sans); line-height: 1.25; color: #fff; text-shadow: 0 3px 14px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .glitch { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 4; }
 .screen.swap .glitch { animation: glitch .75s steps(1) both; background: repeating-linear-gradient(0deg, rgba(34, 211, 238, .25) 0 3px, transparent 3px 9px); }

@@ -4,7 +4,7 @@ Hệ thống phát nhạc theo yêu cầu cho TikTok LIVE:
 
 - Người xem **gõ chat** để oder bài → tự tìm trên YouTube, xếp vào hàng chờ, phát lần lượt.
 - **Tặng quà** để **đẩy bài lên đầu**, **skip bài đang phát** hoặc **phát ngay bài mình oder**.
-- Overlay chỉ hiển thị lời bài hát đồng bộ/ứng tác, kèm đĩa than, equalizer, hàng chờ có animation (tên bài + ca sĩ), bảng quà thật (ảnh + giá), mục tiêu tim, tim bay, pháo giấy, rung màn hình khi skip, lóe sáng khi phát ngay. Không phát iframe, hình ảnh hoặc nội dung video YouTube.
+- Overlay hiển thị ảnh đại diện bài hát ở khung chính và đập theo nhịp phát nhạc, kèm đĩa than, equalizer, hàng chờ có animation (tên bài + ca sĩ), bảng quà thật (ảnh + giá), mục tiêu tim, tim bay, pháo giấy, rung màn hình khi skip, lóe sáng khi phát ngay. Không hiển thị lời/sub hoặc video YouTube; YouTube chỉ dùng làm nguồn phát âm ẩn.
 - Trang điều khiển cho chủ phòng: kết nối TikTok, tạm dừng/skip/âm lượng, kéo thả hàng chờ, chặn người, chỉnh quà và luật, đổi giao diện, nhạc dự phòng, thống kê, và **giả lập người xem** để thử khi chưa live.
 
 Thư mục cài đặt: `D:\TikTokLiveMusic`
@@ -40,7 +40,7 @@ Nếu có `DATABASE_URL` trong tệp `.env` ở thư mục dự án, hàng chờ
 
 | Người xem gõ | Tác dụng |
 |---|---|
-| `!sr tên bài - ca sĩ` hoặc `oder tên bài - ca sĩ` (cũng nhận `!oder`, `!order`, `!yc`, `!play`, `order`) | Oder bài. Ghi thêm ca sĩ để tìm đúng bài hơn (vd `!sr Nơi này có anh - Sơn Tùng`). Không nhận link YouTube; overlay hiện lời bài hát cùng **tên bài + ca sĩ**. |
+| `!sr tên bài - ca sĩ` hoặc `oder tên bài - ca sĩ` (cũng nhận `!oder`, `!order`, `!yc`, `!play`, `order`) | Oder bài. Ghi thêm ca sĩ để tìm đúng bài hơn (vd `!sr Nơi này có anh - Sơn Tùng`). Không nhận link YouTube; overlay hiện ảnh bài hát cùng **tên bài + ca sĩ**. |
 | `!skip` | Bầu skip (mặc định 5 người). Người oder bài đó gõ là skip ngay; mod/chủ phòng gõ là skip ngay. |
 | `!xoa` | Huỷ bài mình vừa oder. |
 | `!list` | Xem bài mình đang ở vị trí mấy. |
@@ -205,8 +205,8 @@ Overlay mở được trên điện thoại cùng wifi với máy tính (máy t�
 - **Tạm dừng / Skip / Âm lượng**: khung 🎧 Đang phát. Bấm vào thanh tiến trình để tua.
 - **Nhận bài oder mới**: tắt khi muốn ngưng nhận (overlay hiện “Ngưng nhận bài mới, hết list nhạc xuống live” — sửa chữ ở tab Giao diện).
 - **Hàng chờ**: kéo thả để đổi thứ tự; 🚀 đẩy lên đầu, ▶ phát ngay, ✕ xoá, ⛔ chặn người oder.
-- **Thêm bài (chủ phòng)**: tìm theo tên bài + tác giả để lấy lời đồng bộ từ LRCLIB.
-- Overlay không hiển thị video YouTube. Khi video có phụ đề YouTube, overlay chỉ hiển thị phụ đề đó theo vị trí phát thực tế. Nếu video không có phụ đề, overlay dùng lời LRCLIB đồng bộ làm nguồn dự phòng.
+- **Thêm bài (chủ phòng)**: tìm theo tên bài + tác giả để lấy bài và ảnh đại diện.
+- Overlay không hiển thị lời, phụ đề hoặc video YouTube. Chỉ phát âm thanh ẩn và hiển thị ảnh bài hát đập theo nhịp.
 - Tìm kiếm thêm gợi ý “music” để ưu tiên bài hát và tự bỏ qua kết quả nhận diện là phim đầy đủ, tập phim, trailer hoặc teaser (ví dụ “Tập 2”). Link YouTube dán trực tiếp là lựa chọn thủ công nên không qua bộ lọc này.
 - **Nhạc dự phòng**: tab 📀 — thêm vài bài để khi hết hàng chờ live không bị im lặng. Có người oder thì nhạc dự phòng tự nhường.
 - **Thống kê**: tab 📊 — tim, follow, xu quà, top tặng quà, lịch sử bài (bấm “+ Phát lại”). Đầu mỗi phiên live bấm **Reset thống kê phiên live**.

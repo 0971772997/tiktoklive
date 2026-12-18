@@ -261,6 +261,8 @@
       const art = cur?.thumbnail || '';
       $('npArt').src = art || 'data:,';
       $('npArt').style.visibility = art ? 'visible' : 'hidden';
+      $('coverArt').src = art || 'data:,';
+      $('coverTitle').textContent = cur ? (cur.name || cur.title) : 'Chọn bài để bắt đầu';
       const bg = $('bgArt');
       bg.classList.remove('on');
       if (art) setTimeout(() => { bg.style.backgroundImage = `url("${art}")`; bg.classList.add('on'); }, 300);
@@ -288,44 +290,7 @@
     $('npVote').textContent = cur && v.votes > 0 ? `🗳 ${v.votes}/${v.needed} skip` : (S.paused && cur ? '⏸ tạm dừng' : '');
   }
   function renderLyrics(pos) {
-    const captionEl = $('liveCaption');
-    if (!S?.current) {
-      captionEl.textContent = 'Chọn một bài để hiển thị lời';
-      return;
-    }
-    const lyrics = S.current.lyrics;
-    if (!lyrics) {
-      captionEl.textContent = 'Đang tải lời bài hát…';
-      return;
-    }
-    const captions = Array.isArray(S.current.captions) ? S.current.captions : [];
-    if (captions.length) {
-      let captionIndex = -1;
-      for (let i = 0; i < captions.length; i++) {
-        if (captions[i].t <= pos) captionIndex = i;
-        else break;
-      }
-      captionEl.textContent = captionIndex >= 0 ? (captions[captionIndex]?.text || '') : '';
-      return;
-    }
-    if (lyrics.plain) {
-      const plainLines = String(lyrics.plain).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-      if (!plainLines.length) {
-        captionEl.textContent = '';
-        return;
-      }
-      const active = S.current.duration ? Math.min(plainLines.length - 1, Math.floor(pos / Math.max(1, S.current.duration / plainLines.length))) : 0;
-      captionEl.textContent = plainLines[active] || '';
-      return;
-    }
-    const synced = Array.isArray(lyrics.synced) ? lyrics.synced : [];
-    if (!synced.length) {
-      captionEl.textContent = '';
-      return;
-    }
-    let active = 0;
-    for (let i = 0; i < synced.length; i++) if (synced[i].t <= pos) active = i;
-    captionEl.textContent = synced[active]?.text || '';
+    return;
   }
 
   // ------------------------------------------------------------ like goal
@@ -464,7 +429,7 @@
       const dur = cur?.duration || 0;
       $('npBar').style.width = dur ? Math.min(100, (pos / dur) * 100).toFixed(2) + '%' : '0%';
       const sec = Math.floor(pos);
-      if (sec !== lastSec) { lastSec = sec; $('npCur').textContent = fmt(pos); renderLyrics(pos); }
+      if (sec !== lastSec) { lastSec = sec; $('npCur').textContent = fmt(pos); }
       updateEq(now, playing);
     }
     requestAnimationFrame(frame);
@@ -1194,7 +1159,6 @@
       clock.at = performance.now();
     }
     syncPlayer();
-    renderLyrics(curPos());
   });
   socket.on('fx', handleFx);
   fit();

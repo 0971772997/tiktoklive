@@ -1,7 +1,7 @@
 // Bộ xử lý chính: hàng chờ, lệnh chat, quà tặng, vote skip, nhạc dự phòng, thống kê
 import { EventEmitter } from 'node:events';
 import crypto from 'node:crypto';
-import { getYouTubeCaptions, searchYouTube, thumb } from './youtube.js';
+import { searchYouTube, thumb } from './youtube.js';
 import { cleanTitle, findLyrics, normText, searchLyrics } from './lyrics.js';
 import { DEFAULT_SETTINGS, mergeDeep, migrateSettings } from './defaults.js';
 import { DEFAULT_GIFTS } from './gifts.js';
@@ -320,7 +320,6 @@ export class Engine extends EventEmitter {
     const lyrics = await findLyrics({ title: query, duration: maxDur });
     let videoId = '';
     let videoDuration = 0;
-    let captions = null;
     try {
       const results = await searchYouTube(query, 12);
       const selected = results.find((r) => !r.isLive && r.duration >= 20)
@@ -328,7 +327,6 @@ export class Engine extends EventEmitter {
       if (selected) {
         videoId = selected.videoId;
         videoDuration = selected.duration || 0;
-        captions = await getYouTubeCaptions(selected.videoId);
       }
     } catch (error) {
       this.log(`⚠ Không tìm được nhạc YouTube: ${error.message}`, 'warn');
@@ -342,9 +340,8 @@ export class Engine extends EventEmitter {
       title,
       author,
       duration,
-      thumbnail: '',
+      thumbnail: videoId && !videoId.startsWith('lrclib:') ? thumb(videoId) : '',
       lyrics: lyrics || { track: title, artist: author, duration, synced: null, plain: null, approx: false },
-      captions,
       alternates: []
     };
   }
