@@ -12,7 +12,6 @@ const user = (id, extra = {}) => ({ uniqueId: id, nickname: id, avatar: '', isMo
 
 beforeEach(() => {
   e = new Engine(memStore());
-  e.settings.oneSongAtATime = false;
   let n = 0;
   e.resolveSong = async (q) => ({ videoId: 'vid' + q.replace(/\W/g, '').slice(0, 8) + (n++ >= 0 ? '' : ''), title: q.toUpperCase() + ' (Official MV)', author: 'Ca sĩ', duration: 200, thumbnail: '', alternates: ['alt1'] });
   fx = [];
@@ -21,15 +20,18 @@ beforeEach(() => {
 
 const types = () => fx.map((f) => f.type);
 
-test('chế độ một bài cùng lúc chặn order đến khi bài phát xong', async () => {
-  e.settings.oneSongAtATime = true;
+test('mỗi người order được khi bài người khác phát, nhưng bài của mình chưa phát xong thì chưa order tiếp', async () => {
   const first = await e.onChat({ user: user('a'), text: '!sr bai mot' });
   assert.equal(first.ok, true);
   const second = await e.onChat({ user: user('b'), text: '!sr bai hai' });
-  assert.equal(second.ok, false);
-  assert.match(second.reason, /đợi bài này phát xong/i);
+  assert.equal(second.ok, true);
+  const again = await e.onChat({ user: user('b'), text: '!sr bai ba' });
+  assert.equal(again.ok, false);
+  assert.match(again.reason, /#1|đang phát|phát xong/i);
   e.playerEnded({ uid: e.current.uid });
-  const third = await e.onChat({ user: user('b'), text: '!sr bai hai' });
+  assert.equal(e.current.requester.uniqueId, 'b');
+  e.playerEnded({ uid: e.current.uid });
+  const third = await e.onChat({ user: user('b'), text: '!sr bai ba' });
   assert.equal(third.ok, true);
 });
 

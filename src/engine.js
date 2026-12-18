@@ -352,9 +352,6 @@ export class Engine extends EventEmitter {
     if (source === 'chat') {
       if (this.isBanned(user)) return this.reject(user, 'Bạn đang bị chặn oder', false);
       if (!s.acceptRequests && !isStaff) return this.reject(user, s.overlay.closedText || 'Đang ngưng nhận bài');
-      if (s.oneSongAtATime && this.current && !isHost) {
-        return this.reject(user, 'Bài đang phát — đợi bài này phát xong rồi oder tiếp nhé');
-      }
       if (!isStaff) {
         if (s.requestMode === 'follower' && !user.isFollower) return this.reject(user, 'Follow kênh để được oder nhạc nhé ❤️');
         if (s.requestMode === 'gift') {
