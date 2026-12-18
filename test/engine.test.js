@@ -386,6 +386,15 @@ test('độ trễ lời được gửi sang overlay', () => {
   assert.equal(e.snapshot().lyricOffsetSec, -10);
 });
 
+test('nudge lời được lưu riêng cho bài đang phát', async () => {
+  await e.onChat({ user: user('a'), text: '!sr bai mot' });
+  e.admin('lyricNudge', { value: 0.25 });
+  e.admin('lyricNudge', { value: 0.25 });
+  assert.equal(e.snapshot().lyricOffsetSec, 0.5);
+  e.admin('lyricOffsetReset');
+  assert.equal(e.snapshot().lyricOffsetSec, 0);
+});
+
 test('bài vừa phát xong có thể được oder lại ngay', async () => {
   const { Engine } = await import('../src/engine.js');
   const e2 = new Engine({ load: (k, d) => d, save: () => {} });

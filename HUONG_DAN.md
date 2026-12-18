@@ -208,6 +208,7 @@ Overlay mở được trên điện thoại cùng wifi với máy tính (máy t�
 - **Thêm bài (chủ phòng)**: tìm theo tên bài + tác giả để lấy lời đồng bộ từ LRCLIB.
 - Overlay không hiển thị video YouTube; trình phát âm thanh ẩn có thể phát nhạc, còn overlay chạy lời bài hát đồng bộ hoặc trải theo lời thường nếu chỉ có plain lyrics.
 - Có thể chỉnh **Độ trễ lời** trong tab Giao diện: nhập `1.0` để lời trễ 1 giây khi lời đang chạy trước; nhập `-1.0` để lời sớm hơn.
+- Trong lúc bài đang phát, dashboard có nút `Lời sớm hơn 0.25s`, `Lời chậm hơn 0.25s` và `Lời về 0` để căn lệch trực tiếp. Offset được lưu riêng cho từng bài.
 - Tìm kiếm thêm gợi ý “music” để ưu tiên bài hát và tự bỏ qua kết quả nhận diện là phim đầy đủ, tập phim, trailer hoặc teaser (ví dụ “Tập 2”). Link YouTube dán trực tiếp là lựa chọn thủ công nên không qua bộ lọc này.
 - **Nhạc dự phòng**: tab 📀 — thêm vài bài để khi hết hàng chờ live không bị im lặng. Có người oder thì nhạc dự phòng tự nhường.
 - **Thống kê**: tab 📊 — tim, follow, xu quà, top tặng quà, lịch sử bài (bấm “+ Phát lại”). Đầu mỗi phiên live bấm **Reset thống kê phiên live**.

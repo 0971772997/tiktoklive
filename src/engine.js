@@ -48,6 +48,7 @@ export class Engine extends EventEmitter {
     this.giftList = [...gm.values()].sort((a, b) => a.coins - b.coins);
     this.paused = false;
     this.position = 0;
+    this.lastPlayerProgressAt = 0;
     this.skipVotes = new Set();
     this.pending = new Map();      // số lượt tìm bài đang chạy theo user
     this.lastRequestAt = new Map();
@@ -67,6 +68,7 @@ export class Engine extends EventEmitter {
     this.seatTimer.unref?.();
     this.lyricTimer = setInterval(() => {
       if (!this.current || this.paused) return;
+      if (Date.now() - (this.lastPlayerProgressAt || 0) < 2500) return;
       this.position = Number(this.position) || 0;
       this.position++;
       const duration = Number(this.current.duration) || 0;
@@ -143,13 +145,17 @@ export class Engine extends EventEmitter {
 
   snapshot() {
     const cur = this.current;
+    const lyricKey = cur ? `${cur.title || ''}|${cur.author || ''}` : '';
+    const lyricOffsetSec = cur
+      ? (Number(this.settings.lyricOffsets?.[lyricKey]) || 0) + (Number(this.settings.lyricOffsetSec) || 0)
+      : (Number(this.settings.lyricOffsetSec) || 0);
     return {
       current: this.pub(cur),
       queue: this.queue.map((s) => this.pub(s)),
       paused: this.paused,
       volume: this.volume,
       position: this.position,
-      lyricOffsetSec: Number(this.settings.lyricOffsetSec) || 0,
+      lyricOffsetSec,
       accepting: this.settings.acceptRequests,
       requestCmd: this.settings.commands.request[0] || '!sr',
       cmds: { skip: this.settings.commands.skip[0] || '', remove: this.settings.commands.remove[0] || '', queue: this.settings.commands.queue[0] || '' },
@@ -206,6 +212,7 @@ export class Engine extends EventEmitter {
   startSong(song) {
     this.current = song;
     this.position = 0;
+    this.lastPlayerProgressAt = 0;
     this.paused = false;
     this.skipVotes.clear();
     if (song) {
@@ -666,6 +673,7 @@ export class Engine extends EventEmitter {
   // ---------------------------------------------------------------- player feedback
   playerProgress({ uid, position, duration, playing }) {
     if (!this.current || uid !== this.current.uid) return false;
+    this.lastPlayerProgressAt = Date.now();
     this.position = Number(position) || 0;
     if (duration > 0 && Math.abs((this.current.duration || 0) - duration) > 2) {
       this.current.duration = Math.round(duration);
@@ -698,6 +706,26 @@ export class Engine extends EventEmitter {
       case 'toggle': this.paused = !this.paused; if (!this.current) this.playNext('idle'); break;
       case 'volume': this.volume = Math.max(0, Math.min(100, Number(p.value) || 0)); break;
       case 'seek': this.position = Math.max(0, Number(p.value) || 0); this.changed(); return;
+      case 'lyricNudge': {
+        if (!this.current) return;
+        const key = `${this.current.title || ''}|${this.current.author || ''}`;
+        this.settings.lyricOffsets ||= {};
+        const current = Number(this.settings.lyricOffsets[key]) || 0;
+        const delta = Math.max(-1, Math.min(1, Number(p.value) || 0));
+        this.settings.lyricOffsets[key] = Math.max(-10, Math.min(10, current + delta));
+        this.saveSettings();
+        this.changed();
+        return;
+      }
+      case 'lyricOffsetReset': {
+        if (!this.current) return;
+        const key = `${this.current.title || ''}|${this.current.author || ''}`;
+        this.settings.lyricOffsets ||= {};
+        delete this.settings.lyricOffsets[key];
+        this.saveSettings();
+        this.changed();
+        return;
+      }
       case 'remove': this.queue = this.queue.filter((s) => s.uid !== p.uid); break;
       case 'top': { const s = this.findSong(p.uid); if (s) this.boostSong(s, HOST, 'admin'); return; }
       case 'playnow': { const s = this.findSong(p.uid); if (s) this.playNowSong(s, HOST, 'admin'); return; }
