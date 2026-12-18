@@ -84,10 +84,41 @@ export async function findLyrics({ title, author = '', duration = 0 }) {
   const synced = parseLRC(best.syncedLyrics);
   return {
     track: best.trackName || '', artist: best.artistName || '',
+    duration: Number(best.duration) || 0,
     synced,
     plain: synced ? null : (best.plainLyrics || null),
     approx: !!(duration && best.duration && Math.abs(best.duration - duration) > 6)
   };
+}
+
+export async function searchLyrics(query, limit = 12) {
+  const clean = cleanTitle(query);
+  if (!clean) return [];
+  const list = await getJson(`https://lrclib.net/api/search?q=${encodeURIComponent(clean)}`);
+  const seen = new Set();
+  const out = [];
+  for (const item of Array.isArray(list) ? list : []) {
+    if (item.instrumental || (!item.syncedLyrics && !item.plainLyrics)) continue;
+    const key = `${norm(item.trackName)}|${norm(item.artistName)}`;
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      videoId: `lrclib:${item.id}`,
+      title: item.trackName || clean,
+      author: item.artistName || '',
+      duration: Number(item.duration) || 0,
+      thumbnail: '',
+      lyrics: {
+        track: item.trackName || '',
+        artist: item.artistName || '',
+        synced: parseLRC(item.syncedLyrics),
+        plain: item.syncedLyrics ? null : (item.plainLyrics || null),
+        approx: false
+      }
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
 }
 
 export { norm as normText };

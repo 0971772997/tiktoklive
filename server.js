@@ -10,7 +10,7 @@ import { Server } from 'socket.io';
 import { JsonStore, PostgresStore } from './src/store.js';
 import { Engine } from './src/engine.js';
 import { TikTokBridge } from './src/tiktok.js';
-import { searchYouTube } from './src/youtube.js';
+import { searchLyrics } from './src/lyrics.js';
 import { fetchGiftCatalog } from './src/gifts.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -215,8 +215,8 @@ io.on('connection', (socket) => {
 
   socket.on('admin:search', guard(async (q, ack) => {
     try {
-      const list = await searchYouTube(String(q || ''), 12);
-      ack?.({ ok: true, list: list.filter((v) => !v.isLive) });
+      const list = await searchLyrics(String(q || ''), 12);
+      ack?.({ ok: true, list });
     } catch (e) {
       ack?.({ ok: false, error: e.message });
     }

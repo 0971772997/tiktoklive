@@ -98,10 +98,6 @@
         : '<li class="muted">Chưa có ai ngồi — người xem gõ “Tham gia” để vào ghế</li>';
       $('seatWaitList').innerHTML = H.on && H.waitCount ? `⏳ Đang chờ ghế (${H.waitCount}): ${H.waiting.map((u) => '@' + esc(u.uniqueId)).join(', ')}${H.waitCount > H.waiting.length ? '…' : ''}` : '';
     }
-    const pl = S.player;
-    $('playerBlocked').hidden = !(pl && pl.blocked && !pl.obs);
-    $('playerWhere').textContent = !pl ? '' : (pl.obs ? '🔊 Đang phát tiếng trong OBS / LIVE Studio' : '🔊 Đang phát tiếng trong tab overlay của trình duyệt')
-      + (pl.count > 1 ? ` · ${pl.count - 1} overlay khác chỉ hiển thị` : '');
 
     const cur = S.current;
     if (clock.uid !== (cur?.uid || null)) { clock.uid = cur?.uid || null; clock.base = S.position || 0; clock.at = performance.now(); }
@@ -200,13 +196,7 @@
       if (!q) return;
       const link = q.match(/(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/|music\.youtube\.com\/watch\?v=)([A-Za-z0-9_-]{11})/i);
       if (link) {
-        const song = { videoId: link[1], title: `YouTube video ${link[1]}`, author: '', duration: 0 };
-        if (mode === 'backup') {
-          admin('backupAdd', { song });
-          note('Đã thêm video vào nhạc dự phòng');
-        } else {
-          socket.emit('admin:add', { query: q }, (r) => note(r?.ok ? `Đã thêm: ${r.song.title}` : (r?.reason || 'Lỗi'), !r?.ok));
-        }
+        note('Chế độ hiện tại không phát link YouTube — hãy nhập tên bài và tác giả', true);
         $(inputId).value = '';
         $(listId).innerHTML = '';
         return;

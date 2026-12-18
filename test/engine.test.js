@@ -197,38 +197,40 @@ test('tiện ích: LRC, tên bài, link YouTube', () => {
   assert.equal(parseDuration('1:02:03'), 3723);
 });
 
-test('tìm tên bài lấy link video trực tiếp, không gọi metadata hoặc phụ đề', async () => {
+test('tìm tên bài lấy lời, không gọi YouTube metadata hoặc phụ đề', async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
-  const searchResult = {
-    videoRenderer: {
-      videoId: 'XFkzRNyygfk',
-      title: { simpleText: 'Creep (Official Video)' },
-      lengthText: { simpleText: '3:56' },
-      ownerText: { simpleText: 'Radiohead' }
-    }
-  };
   globalThis.fetch = async (url) => {
     calls.push(String(url));
-    return new Response(`var ytInitialData = ${JSON.stringify(searchResult)}`, { status: 200 });
+    return Response.json([{
+      id: 123,
+      trackName: 'Creep',
+      artistName: 'Radiohead',
+      duration: 236,
+      instrumental: false,
+      syncedLyrics: '[00:12.50]When you were here before\n[00:15.00]Couldn’t look you in the eye',
+      plainLyrics: null
+    }], { status: 200 });
   };
 
   try {
     const engine = new Engine(memStore());
-    const song = await engine.resolveSong('creep radiohead direct video only');
-    assert.equal(song.videoId, 'XFkzRNyygfk');
-    assert.equal(song.title, 'Creep (Official Video)');
+    const song = await engine.resolveSong('creep radiohead');
+    assert.equal(song.videoId.startsWith('lrclib:'), true);
+    assert.equal(song.title, 'Creep');
     assert.equal(song.author, 'Radiohead');
     assert.equal(calls.length, 1);
-    assert.match(calls[0], /youtube\.com\/results/);
+    assert.match(calls[0], /lrclib\.net\/api\/search/);
+    assert.ok(song.lyrics?.synced);
 
-    await engine.resolveSong('https://youtu.be/XFkzRNyygfk');
+    await assert.rejects(engine.resolveSong('https://youtu.be/XFkzRNyygfk'), /không nhận link YouTube/i);
     assert.equal(calls.length, 1);
 
     const added = await engine.adminAdd({ song });
     assert.equal(added.ok, true);
-    assert.equal(engine.current.videoId, 'XFkzRNyygfk');
-    assert.equal(calls.length, 1);
+    assert.equal(engine.current.videoId, song.videoId);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.ok(calls.every((url) => url.includes('lrclib.net')));
     assert.equal('lyrics' in engine.snapshot(), false);
   } finally {
     globalThis.fetch = originalFetch;

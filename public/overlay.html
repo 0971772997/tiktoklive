@@ -29,9 +29,12 @@
     <main id="panel">
       <div class="screen glass glow-border" id="screen">
         <div class="video-box" id="videoBox">
-          <div id="ytHolder"><div id="yt"></div></div>
-          <img id="videoThumb" alt="" referrerpolicy="no-referrer">
-          <span class="vb-tag">MV</span>
+          <div class="lyrics-panel" id="lyricsPanel">
+            <div class="lyrics-label">LỜI BÀI HÁT</div>
+            <div class="lyrics-lines" id="lyricsLines">
+              <div class="lyric-line muted">Chọn một bài để hiển thị lời</div>
+            </div>
+          </div>
         </div>
         <div class="glitch" id="glitch"></div>
       </div>
@@ -95,7 +98,6 @@
     <div id="flash"></div>
   </div>
 
-  <button id="unmute" hidden>🔊 Bấm vào đây để bật nhạc<small>Trình duyệt chặn tự phát tiếng. Trong OBS / TikTok LIVE Studio sẽ không gặp.</small></button>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/overlay.js"></script>

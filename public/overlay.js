@@ -17,7 +17,6 @@
   const socket = io({ transports: ['websocket', 'polling'] });
 
   let S = null;
-  let isMaster = false;
   let curKey = null;
   let scale = 1;
   const clock = { base: 0, at: performance.now(), playing: false, raw: -1 };
@@ -258,10 +257,9 @@
       t.textContent = cur ? (cur.name || cur.title) : 'Chưa có bài nào';
       $('npArtist').textContent = cur ? (cur.artist || cur.author || '') : `Gõ ${S.requestCmd} + tên bài để oder`;
       $('npReq').innerHTML = cur?.requester ? `${avatar(cur.requester)}@${esc(cur.requester.nickname || cur.requester.uniqueId)}` : (cur ? '🎧 Nhạc dự phòng' : '');
-      const art = cur ? `https://i.ytimg.com/vi/${cur.videoId}/hqdefault.jpg` : '';
+      const art = cur?.thumbnail || '';
       $('npArt').src = art || 'data:,';
       $('npArt').style.visibility = art ? 'visible' : 'hidden';
-      $('videoThumb').src = art || 'data:,';
       const bg = $('bgArt');
       bg.classList.remove('on');
       if (art) setTimeout(() => { bg.style.backgroundImage = `url("${art}")`; bg.classList.add('on'); }, 300);
@@ -288,8 +286,40 @@
     const v = S.voteSkip;
     $('npVote').textContent = cur && v.votes > 0 ? `🗳 ${v.votes}/${v.needed} skip` : (S.paused && cur ? '⏸ tạm dừng' : '');
   }
-
-
+  function renderLyrics(pos) {
+    const linesEl = $('lyricsLines');
+    if (!S?.current) {
+      linesEl.innerHTML = '<div class="lyric-line muted">Chọn một bài để hiển thị lời</div>';
+      return;
+    }
+    const lyrics = S.current.lyrics;
+    if (!lyrics) {
+      linesEl.innerHTML = '<div class="lyric-line muted">Đang tải lời bài hát…</div>';
+      return;
+    }
+    if (lyrics.plain) {
+      const plainLines = String(lyrics.plain).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+      if (!plainLines.length) return;
+      const active = S.current.duration ? Math.min(plainLines.length - 1, Math.floor(pos / Math.max(1, S.current.duration / plainLines.length))) : 0;
+      linesEl.innerHTML = plainLines.slice(Math.max(0, active - 1), active + 3).map((text, i) => {
+        const actual = Math.max(0, active - 1) + i;
+        return `<div class="lyric-line ${actual === active ? 'active' : 'next'}">${esc(text)}</div>`;
+      }).join('');
+      return;
+    }
+    const synced = Array.isArray(lyrics.synced) ? lyrics.synced : [];
+    if (!synced.length) {
+      linesEl.innerHTML = '<div class="lyric-line muted">Chưa có lời đồng bộ cho bài này</div>';
+      return;
+    }
+    let active = 0;
+    for (let i = 0; i < synced.length; i++) if (synced[i].t <= pos) active = i;
+    const visible = synced.slice(Math.max(0, active - 1), active + 3);
+    linesEl.innerHTML = visible.map((line) => {
+      const rel = line.t === synced[active].t ? 'active' : (line.t < synced[active].t ? 'prev' : 'next');
+      return `<div class="lyric-line ${rel}">${esc(line.text || '♪')}</div>`;
+    }).join('');
+  }
 
   // ------------------------------------------------------------ like goal
   function renderGoal() {
@@ -332,125 +362,20 @@
   let lastSec = -1;
   function frame(now) {
     if (S) {
-      if (isMaster && ytReady && player?.getCurrentTime) {
-        const raw = player.getCurrentTime() || 0;
-        const st = player.getPlayerState?.();
-        const playing = st === 1;
-        if (raw !== clock.raw || playing !== clock.playing) { clock.raw = raw; clock.base = raw; clock.at = now; clock.playing = playing; }
-      }
       const cur = S.current;
-      const playing = !!cur && clock.playing && !S.paused;
+      const playing = !!cur && !S.paused;
+      if (clock.playing !== playing) clock.playing = playing;
       body.classList.toggle('playing', playing);
       const pos = cur ? curPos() : 0;
-      const dur = cur?.duration || (isMaster && player?.getDuration ? player.getDuration() : 0) || 0;
+      const dur = cur?.duration || 0;
       $('npBar').style.width = dur ? Math.min(100, (pos / dur) * 100).toFixed(2) + '%' : '0%';
       const sec = Math.floor(pos);
-      if (sec !== lastSec) { lastSec = sec; $('npCur').textContent = fmt(pos); }
+      if (sec !== lastSec) { lastSec = sec; $('npCur').textContent = fmt(pos); renderLyrics(pos); }
       updateEq(now, playing);
     }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-
-  // ------------------------------------------------------------ YouTube player (chỉ overlay "master")
-  let player = null, ytReady = false, playerKey = null, endedFor = null, ytLoading = false, autoplayTimer = null;
-  // báo máy chủ khi trình duyệt chặn tự phát tiếng → máy chủ chuyển việc phát cho overlay khác (vd OBS)
-  let blockedSent = false;
-  function setBlocked(b) {
-    if (b === blockedSent) return;
-    blockedSent = b;
-    socket.emit('player:blocked', { blocked: b });
-  }
-  function loadYT() {
-    if (window.YT?.Player) return createPlayer();
-    if (ytLoading) return;
-    ytLoading = true;
-    window.onYouTubeIframeAPIReady = createPlayer;
-    const s = document.createElement('script');
-    s.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(s);
-  }
-  function createPlayer() {
-    if (player || !isMaster) return;
-    player = new YT.Player('yt', {
-      width: '100%', height: '100%',
-      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, rel: 0, playsinline: 1, modestbranding: 1, origin: location.origin },
-      events: {
-        onReady: () => { ytReady = true; syncPlayer(); },
-        onStateChange: onYtState,
-        onError: (e) => {
-          const cur = S?.current;
-          if (cur) socket.emit('player:error', { uid: cur.uid, videoId: cur.videoId, code: e.data });
-        }
-      }
-    });
-  }
-  function destroyPlayer() {
-    try { player?.destroy(); } catch { /* ignore */ }
-    player = null; ytReady = false; playerKey = null;
-    $('ytHolder').innerHTML = '<div id="yt"></div>';
-  }
-  function stopPlayback() {
-    clearTimeout(autoplayTimer);
-    clock.playing = false;
-    try { player?.mute(); player?.stopVideo(); } catch { /* player may already be gone */ }
-    destroyPlayer();
-    isMaster = false;
-    body.classList.add('mirror');
-    $('unmute').hidden = true;
-  }
-  function onYtState(e) {
-    const cur = S?.current;
-    if (e.data === 1) {
-      $('unmute').hidden = true;
-      setBlocked(false);
-      if (S?.paused) player.pauseVideo();
-    }
-    if (e.data === 0 && cur && endedFor !== playerKey) {
-      endedFor = playerKey;
-      socket.emit('player:ended', { uid: cur.uid });
-    }
-  }
-  function syncPlayer() {
-    if (!isMaster || !ytReady || !S) return;
-    const cur = S.current;
-    if (!cur) {
-      if (playerKey) { player.stopVideo(); playerKey = null; }
-      return;
-    }
-    const key = cur.uid + ':' + cur.videoId;
-    if (key !== playerKey) {
-      playerKey = key;
-      endedFor = null;
-      const start = S.position > 2 ? Math.floor(S.position) : 0;
-      // Không để đồng hồ của bài trước tiếp tục chạy trong lúc YouTube tải bài mới.
-      // Đồng hồ sẽ được chốt lại từ getCurrentTime khi player bắt đầu phát.
-      clock.base = start;
-      clock.at = performance.now();
-      clock.raw = -1;
-      clock.playing = false;
-      player.loadVideoById({ videoId: cur.videoId, startSeconds: start });
-      clearTimeout(autoplayTimer);
-      autoplayTimer = setTimeout(() => {
-        const st = player?.getPlayerState?.();
-        if (isMaster && S?.current && !S.paused && st !== 1 && st !== 3) { $('unmute').hidden = false; setBlocked(true); }
-      }, 3500);
-    }
-    player.setVolume(S.volume);
-    const st = player.getPlayerState();
-    if (S.paused && (st === 1 || st === 3)) player.pauseVideo();
-    if (!S.paused && st === 2) player.playVideo();
-  }
-  $('unmute').addEventListener('click', () => {
-    $('unmute').hidden = true;
-    try { player?.unMute(); player?.playVideo(); } catch { /* ignore */ }
-  });
-  setInterval(() => {
-    if (!isMaster || !ytReady || !S?.current || !player?.getCurrentTime) return;
-    const cur = S.current;
-    if (playerKey !== cur.uid + ':' + cur.videoId) return;
-    socket.emit('player:progress', { uid: cur.uid, position: player.getCurrentTime() || 0, duration: player.getDuration() || 0, playing: player.getPlayerState() === 1 });
-  }, 1000);
 
   // ------------------------------------------------------------ toasts
   const toastMap = new Map();
@@ -1148,19 +1073,8 @@
   }
 
   // ------------------------------------------------------------ socket
-  // OBS (nguồn Browser) có window.obsstudio và "OBS/x.y" trong user agent — máy chủ ưu tiên cho OBS phát tiếng
   const IN_OBS = !!window.obsstudio || /\bOBS\//.test(navigator.userAgent);
-  socket.on('connect', () => { blockedSent = false; socket.emit('hello', { role: 'overlay', player: !MUTE, obs: IN_OBS }); });
-  socket.on('disconnect', stopPlayback);
-  socket.on('server:shutdown', stopPlayback);
-  window.addEventListener('pagehide', stopPlayback);
-  socket.on('role', ({ master }) => {
-    if (master === isMaster) return;
-    isMaster = master;
-    body.classList.toggle('mirror', !master);
-    if (master) loadYT(); else { destroyPlayer(); $('unmute').hidden = true; clearTimeout(autoplayTimer); }
-  });
-  body.classList.add('mirror');
+  socket.on('connect', () => socket.emit('hello', { role: 'overlay', player: false, obs: IN_OBS }));
   socket.on('state', (st) => {
     const previousUid = S?.current?.uid;
     S = st;
@@ -1171,23 +1085,15 @@
     renderNow();
     renderHall();
     renderGoal();
-    if (!isMaster) {
-      // Chờ progress từ master của bài mới, không nội suy thời gian bài cũ.
-      if (S.current?.uid !== previousUid) {
-        clock.base = Number(S.position) || 0;
-        clock.at = performance.now();
-        clock.playing = false;
-      }
-      if (S.paused) clock.playing = false;
+    if (S.current?.uid !== previousUid) {
+      clock.base = Number(S.position) || 0;
+      clock.at = performance.now();
+      clock.playing = !S.paused;
+    } else if (Math.abs(clock.base - Number(S.position)) > 2) {
+      clock.base = Number(S.position) || 0;
+      clock.at = performance.now();
     }
-    syncPlayer();
-  });
-  socket.on('progress', (p) => {
-    if (isMaster || !S?.current || p.uid !== S.current.uid) return;
-    clock.base = p.position; clock.at = performance.now(); clock.playing = !!p.playing;
-  });
-  socket.on('player', (cmd) => {
-    if (cmd.cmd === 'seek' && isMaster && ytReady) player.seekTo(cmd.value, true);
+    renderLyrics(curPos());
   });
   socket.on('fx', handleFx);
   fit();

@@ -4,7 +4,7 @@ Hệ thống phát nhạc theo yêu cầu cho TikTok LIVE:
 
 - Người xem **gõ chat** để oder bài → tự tìm trên YouTube, xếp vào hàng chờ, phát lần lượt.
 - **Tặng quà** để **đẩy bài lên đầu**, **skip bài đang phát** hoặc **phát ngay bài mình oder**.
-- Overlay phát video YouTube trực tiếp trên màn hình, kèm đĩa than, equalizer, hàng chờ có animation (tên bài + ca sĩ), bảng quà thật (ảnh + giá), mục tiêu tim, tim bay, pháo giấy, rung màn hình khi skip, lóe sáng khi phát ngay…
+- Overlay chỉ hiển thị lời bài hát đồng bộ/ứng tác, kèm đĩa than, equalizer, hàng chờ có animation (tên bài + ca sĩ), bảng quà thật (ảnh + giá), mục tiêu tim, tim bay, pháo giấy, rung màn hình khi skip, lóe sáng khi phát ngay. Không phát iframe, hình ảnh hoặc nội dung video YouTube.
 - Trang điều khiển cho chủ phòng: kết nối TikTok, tạm dừng/skip/âm lượng, kéo thả hàng chờ, chặn người, chỉnh quà và luật, đổi giao diện, nhạc dự phòng, thống kê, và **giả lập người xem** để thử khi chưa live.
 
 Thư mục cài đặt: `D:\TikTokLiveMusic`
@@ -40,7 +40,7 @@ Nếu có `DATABASE_URL` trong tệp `.env` ở thư mục dự án, hàng chờ
 
 | Người xem gõ | Tác dụng |
 |---|---|
-| `!sr tên bài - ca sĩ` hoặc `oder tên bài - ca sĩ` (cũng nhận `!oder`, `!order`, `!yc`, `!play`, `order`) | Oder bài. Ghi thêm ca sĩ để tìm đúng bài hơn (vd `!sr Nơi này có anh - Sơn Tùng`). Có thể dán link YouTube thay cho tên bài. Overlay hiện **tên bài + ca sĩ** ở thông báo oder, hàng chờ và khung đang phát. |
+| `!sr tên bài - ca sĩ` hoặc `oder tên bài - ca sĩ` (cũng nhận `!oder`, `!order`, `!yc`, `!play`, `order`) | Oder bài. Ghi thêm ca sĩ để tìm đúng bài hơn (vd `!sr Nơi này có anh - Sơn Tùng`). Không nhận link YouTube; overlay hiện lời bài hát cùng **tên bài + ca sĩ**. |
 | `!skip` | Bầu skip (mặc định 5 người). Người oder bài đó gõ là skip ngay; mod/chủ phòng gõ là skip ngay. |
 | `!xoa` | Huỷ bài mình vừa oder. |
 | `!list` | Xem bài mình đang ở vị trí mấy. |
@@ -143,7 +143,7 @@ Mặc định overlay có **nền động** phía sau. Đổi kiểu ở trang �
 - **Nốt nhạc bay phía sau**: ♪ ♫ bay lên nhẹ nhàng; vẫn chạy khi chọn nền trong suốt (đè lên camera). Tắt nếu muốn hình camera sạch.
 - Nền vẽ 30 khung hình/giây, mỗi khung tốn khoảng 1 ms nên OBS / LIVE Studio không bị nặng máy.
 
-> Nhịp nhún là **mô phỏng** — trình phát YouTube không cho đọc âm thanh nên nền không bắt đúng từng tiếng trống.
+> Nhịp nhún là **mô phỏng** vì overlay không phát âm thanh hoặc video YouTube.
 
 > **Chỉ một overlay phát tiếng.** Overlay trong **OBS luôn được ưu tiên**. Nếu không có OBS thì overlay mở trước sẽ phát. Overlay bị trình duyệt chặn tự phát tiếng sẽ tự nhường cho overlay khác. Các overlay còn lại (xem trước trong trang điều khiển, điện thoại…) chỉ hiển thị để không bị phát trùng. Dưới mục **🎧 Đang phát** của trang điều khiển có dòng cho biết nhạc đang phát ở đâu (“trong OBS / LIVE Studio” hay “trong tab overlay của trình duyệt”). Nếu chưa mở overlay nào, trang báo “⚠️ Chưa có overlay nào phát nhạc”.
 
@@ -205,8 +205,8 @@ Overlay mở được trên điện thoại cùng wifi với máy tính (máy t�
 - **Tạm dừng / Skip / Âm lượng**: khung 🎧 Đang phát. Bấm vào thanh tiến trình để tua.
 - **Nhận bài oder mới**: tắt khi muốn ngưng nhận (overlay hiện “Ngưng nhận bài mới, hết list nhạc xuống live” — sửa chữ ở tab Giao diện).
 - **Hàng chờ**: kéo thả để đổi thứ tự; 🚀 đẩy lên đầu, ▶ phát ngay, ✕ xoá, ⛔ chặn người oder.
-- **Thêm bài (chủ phòng)**: tìm theo tên bài + tác giả, chọn đúng video trong kết quả; hoặc dán link YouTube.
-- Video được phát trực tiếp bằng trình phát YouTube trên overlay. Ứng dụng không tải lời hay phụ đề; mỗi lượt tìm bài chỉ cần tìm kiếm YouTube, không gọi thêm metadata/caption cho video.
+- **Thêm bài (chủ phòng)**: tìm theo tên bài + tác giả để lấy lời đồng bộ từ LRCLIB.
+- Overlay không phát video YouTube. Đồng hồ nội bộ chạy lời bài hát đồng bộ hoặc trải theo lời thường nếu chỉ có plain lyrics.
 - Tìm kiếm thêm gợi ý “music” để ưu tiên bài hát và tự bỏ qua kết quả nhận diện là phim đầy đủ, tập phim, trailer hoặc teaser (ví dụ “Tập 2”). Link YouTube dán trực tiếp là lựa chọn thủ công nên không qua bộ lọc này.
 - **Nhạc dự phòng**: tab 📀 — thêm vài bài để khi hết hàng chờ live không bị im lặng. Có người oder thì nhạc dự phòng tự nhường.
 - **Thống kê**: tab 📊 — tim, follow, xu quà, top tặng quà, lịch sử bài (bấm “+ Phát lại”). Đầu mỗi phiên live bấm **Reset thống kê phiên live**.
@@ -233,7 +233,6 @@ Vùng an toàn bố cục dọc: overlay chừa phần trên (tên kênh, bảng
 | Không có tiếng | Có đúng **một** overlay đang phát không? Tab overlay trên trình duyệt có hiện nút “Bấm để bật nhạc” không? Cách A: kiểm tra Browser trong OBS có tiếng ở mixer, thiết bị CABLE đang được LIVE Studio chọn đúng chiều **CABLE Output**, và không mute nguồn đó. |
 | Nhạc phát 2 lần, vọng | Đang mở overlay ở 2 nơi đều phát tiếng → đóng bớt, hoặc thêm `?mute=1` cho chỗ chỉ để xem. Cách A: tắt Desktop Audio trong LIVE Studio nếu đã nhận nhạc từ CABLE. |
 | Nhạc vẫn phát sau khi tắt `KhoiDong.bat` | Tiếng phát trong player của overlay/OBS, nên đóng cửa sổ Edge overlay hoặc mute/xóa nguồn Browser trong OBS để dừng ngay. Bản mới tự dừng player khi mất kết nối server; nếu OBS còn mở từ trước khi cập nhật, bấm **Refresh** nguồn Browser một lần. |
-| Video YouTube không phát được | Một số video bị chủ sở hữu chặn phát nhúng; thử tìm và chọn video YouTube khác. |
 | Thỉnh thoảng có quảng cáo YouTube | Trình phát nhúng của YouTube có thể chèn quảng cáo, phần mềm không tắt được. |
 | Tìm bài báo HTTP 429 | YouTube đang giới hạn yêu cầu tìm kiếm từ máy chủ. Chờ thời gian cooldown trong thông báo rồi thử lại; không gửi nhiều lần liên tiếp. |
 | `Cổng 3939 đang bị chương trình khác dùng` | Phần mềm đang chạy sẵn ở cửa sổ khác — dùng luôn cửa sổ đó, hoặc tắt nó rồi mở lại. |

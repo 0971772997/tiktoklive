@@ -57,8 +57,7 @@
 
         <div class="card now-card">
           <h3>🎧 Đang phát</h3>
-          <div class="warn" id="noPlayer" hidden>⚠️ Chưa có overlay nào phát nhạc. Mở <b>/overlay</b> trong OBS / TikTok LIVE Studio (hoặc bấm “↗ Mở overlay”) thì nhạc mới chạy.</div>
-          <div class="warn" id="playerBlocked" hidden>⚠️ Nhạc đang phát trong <b>tab overlay của trình duyệt</b> nhưng trình duyệt chặn tự phát tiếng nên bài đứng yên. Mở tab đó bấm <b>🔊 Bấm vào đây để bật nhạc</b>, hoặc <b>đóng tab đó</b> và mở overlay trong OBS.</div>
+          <div class="warn" id="noPlayer" hidden>⚠️ Chưa có overlay nào hiển thị lời. Mở <b>/overlay</b> trong OBS / TikTok LIVE Studio hoặc bấm “↗ Mở overlay”.</div>
           <div class="player-where" id="playerWhere"></div>
           <div class="np">
             <img id="dNpArt" alt="">
@@ -83,10 +82,10 @@
           <div class="card">
             <h3>➕ Thêm bài (chủ phòng)</h3>
             <form class="row" id="searchForm">
-              <input class="grow" id="searchQ" placeholder="Tên bài + tác giả hoặc link YouTube…" autocomplete="off">
+              <input class="grow" id="searchQ" placeholder="Tên bài + tác giả…" autocomplete="off">
               <button class="btn primary">Tìm</button>
             </form>
-            <p class="hint">Tìm theo tên bài và tác giả, chọn đúng video YouTube để phát trực tiếp.</p>
+            <p class="hint">Tìm lời bài hát theo tên bài và tác giả; overlay chỉ hiển thị lời, không phát video YouTube.</p>
             <ul class="results" id="results"></ul>
           </div>
 
@@ -225,7 +224,7 @@
         <div class="col">
           <div class="card">
             <h3>🪶 Chế độ nhẹ cho máy</h3>
-            <p class="hint">Tắt nền động, hạt bay, tim bay và rạp ghế để giảm tải cho OBS. Video YouTube và danh sách chờ vẫn hoạt động.</p>
+            <p class="hint">Tắt nền động, hạt bay, tim bay và rạp ghế để giảm tải cho OBS. Lời bài hát và danh sách chờ vẫn hoạt động.</p>
             <button class="btn primary" id="lowPower">🪶 Bật chế độ nhẹ</button>
           </div>
           <div class="card">
@@ -285,7 +284,7 @@
           <p class="hint">Khi hàng chờ trống sẽ phát ngẫu nhiên từ danh sách này để live không bị im lặng.</p>
           <label class="check"><input type="checkbox" data-path="useBackup" data-type="bool"> Bật nhạc dự phòng</label>
           <label class="check"><input type="checkbox" data-path="interruptBackup" data-type="bool"> Có người oder thì dừng nhạc dự phòng và phát bài oder ngay</label>
-          <form class="row mt" id="bSearchForm"><input class="grow" id="bSearchQ" placeholder="Tên bài + tác giả hoặc link YouTube…"><button class="btn primary">Tìm</button></form>
+          <form class="row mt" id="bSearchForm"><input class="grow" id="bSearchQ" placeholder="Tên bài + tác giả…"><button class="btn primary">Tìm</button></form>
           <ul class="results" id="bResults"></ul>
         </div>
         <div class="card">
