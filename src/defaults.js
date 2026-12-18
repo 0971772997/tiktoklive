@@ -31,6 +31,7 @@ export const DEFAULT_SETTINGS = {
   userCooldownSec: 0,
   blockDuplicates: true,
   recentBlockMin: 0,          // cho phép oder lại bài sau khi bài đó phát xong
+  lyricOffsetSec: 0,          // lệch mốc lời: âm = sớm hơn, dương = trễ hơn
   voteSkipNeeded: 5,          // số người gõ !skip để bỏ qua bài
   modsCanSkip: true,          // mod/chủ phòng gõ !skip là skip ngay
   requesterCanSkip: true,     // người oder gõ !skip bài của mình là skip ngay

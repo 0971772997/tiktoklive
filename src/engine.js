@@ -149,6 +149,7 @@ export class Engine extends EventEmitter {
       paused: this.paused,
       volume: this.volume,
       position: this.position,
+      lyricOffsetSec: Number(this.settings.lyricOffsetSec) || 0,
       accepting: this.settings.acceptRequests,
       requestCmd: this.settings.commands.request[0] || '!sr',
       cmds: { skip: this.settings.commands.skip[0] || '', remove: this.settings.commands.remove[0] || '', queue: this.settings.commands.queue[0] || '' },
@@ -751,6 +752,7 @@ export class Engine extends EventEmitter {
     for (const k of ['recentBlockMin', 'maxPerUser', 'maxQueue', 'maxDurationMin', 'userCooldownSec', 'voteSkipNeeded', 'requestMinCoins', 'port']) {
       next[k] = Math.max(0, Number(next[k]) || 0);
     }
+    next.lyricOffsetSec = Math.max(-10, Math.min(10, Number(next.lyricOffsetSec) || 0));
     for (const k of Object.keys(next.gifts)) next.gifts[k].coins = Math.max(0, Number(next.gifts[k].coins) || 0);
     next.seats.rows = Math.max(1, Math.min(4, Math.round(Number(next.seats.rows) || 3)));
     next.seats.idleSec = Math.max(10, Math.min(3600, Number(next.seats.idleSec) || 30));

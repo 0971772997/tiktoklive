@@ -237,6 +237,7 @@
             <h3>🎨 Giao diện</h3>
             <div class="form">
               <div class="field"><label>Bố cục</label><select data-path="overlay.layout"><option value="portrait">Dọc 1080×1920 (live điện thoại / dọc)</option><option value="landscape">Ngang 1920×1080</option></select></div>
+              <div class="field"><label>Độ trễ lời (giây, âm = lời chạy sớm hơn, dương = lời chạy chậm hơn)</label><input type="number" min="-10" max="10" step="0.1" data-path="lyricOffsetSec" data-type="num"></div>
               <div class="field"><label>Nền</label><select data-path="overlay.background"><option value="aurora">Nền động (chọn kiểu bên cạnh)</option><option value="transparent">Trong suốt (đè lên camera — OBS)</option><option value="green">Phông xanh (chroma key)</option></select></div>
               <div class="field"><label>Kiểu nền động</label><select data-path="overlay.bgEffect">
                 <option value="aurora">🌌 Aurora — đốm màu trôi + tia sáng</option>

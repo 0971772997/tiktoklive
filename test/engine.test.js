@@ -379,6 +379,13 @@ test('nâng cấp v3: nền trong suốt -> nền động', async () => {
   assert.equal(e.settings.overlay.bgIntensity, 1);
 });
 
+test('độ trễ lời được gửi sang overlay', () => {
+  e.settings.lyricOffsetSec = 1.5;
+  assert.equal(e.snapshot().lyricOffsetSec, 1.5);
+  e.settings.lyricOffsetSec = -10;
+  assert.equal(e.snapshot().lyricOffsetSec, -10);
+});
+
 test('bài vừa phát xong có thể được oder lại ngay', async () => {
   const { Engine } = await import('../src/engine.js');
   const e2 = new Engine({ load: (k, d) => d, save: () => {} });

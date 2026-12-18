@@ -289,6 +289,8 @@
   }
   function renderLyrics(pos) {
     const linesEl = $('lyricsLines');
+    const offset = Math.max(-10, Math.min(10, Number(S?.lyricOffsetSec) || 0));
+    pos = Math.max(0, pos - offset);
     if (!S?.current) {
       linesEl.innerHTML = '<div class="lyric-line muted">Chọn một bài để hiển thị lời</div>';
       return;
