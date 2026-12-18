@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS = {
 
   // ---- Luật oder ----
   acceptRequests: true,
+  oneSongAtATime: true,       // chặn order mới khi đang có bài; cho order tiếp khi bài vừa phát xong
   requestMode: 'free',        // free | follower | gift
   requestMinCoins: 1,         // chế độ gift: tổng xu đã tặng trong phiên live để được oder
   maxPerUser: 1,              // số bài mỗi người được có cùng lúc (tính cả bài đang phát):

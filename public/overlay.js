@@ -17,6 +17,7 @@
   const socket = io({ transports: ['websocket', 'polling'] });
 
   let S = null;
+  let isMaster = false;
   let curKey = null;
   let scale = 1;
   const clock = { base: 0, at: performance.now(), playing: false, raw: -1 };
@@ -354,6 +355,93 @@
       bars[i].style.transform = `scaleY(${eqv[i].toFixed(3)})`;
     }
   }
+
+  // ------------------------------------------------------------ hidden YouTube audio player
+  let player = null, ytReady = false, playerKey = null, ytLoading = false, blockedSent = false;
+  function setBlocked(blocked) {
+    if (blockedSent === blocked) return;
+    blockedSent = blocked;
+    socket.emit('player:blocked', { blocked });
+  }
+  function loadYT() {
+    if (window.YT?.Player) return createPlayer();
+    if (ytLoading) return;
+    ytLoading = true;
+    window.onYouTubeIframeAPIReady = createPlayer;
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(script);
+  }
+  function createPlayer() {
+    if (player || !isMaster) return;
+    player = new YT.Player('yt', {
+      width: '1', height: '1',
+      playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, rel: 0, playsinline: 1, origin: location.origin },
+      events: {
+        onReady: () => { ytReady = true; syncPlayer(); },
+        onStateChange: (event) => {
+          const cur = S?.current;
+          if (event.data === 1) setBlocked(false);
+          if (event.data === 0 && cur && playerKey === cur.uid + ':' + cur.videoId) {
+            socket.emit('player:ended', { uid: cur.uid });
+            playerKey = null;
+          }
+        },
+        onError: (event) => {
+          const cur = S?.current;
+          if (cur) socket.emit('player:error', { uid: cur.uid, videoId: cur.videoId, code: event.data });
+        }
+      }
+    });
+  }
+  function destroyPlayer() {
+    try { player?.destroy(); } catch {}
+    player = null;
+    ytReady = false;
+    playerKey = null;
+    $('ytHolder').innerHTML = '<div id="yt"></div>';
+  }
+  function stopPlayback() {
+    clock.playing = false;
+    try { player?.stopVideo(); } catch {}
+  }
+  function syncPlayer() {
+    if (!isMaster || !ytReady || !S) return;
+    const cur = S.current;
+    if (!cur) {
+      if (playerKey) { player.stopVideo(); playerKey = null; }
+      return;
+    }
+    if (/^lrclib:/.test(cur.videoId)) {
+      if (playerKey) { player.stopVideo(); playerKey = null; }
+      return;
+    }
+    const key = cur.uid + ':' + cur.videoId;
+    if (key !== playerKey) {
+      playerKey = key;
+      clock.base = S.position > 2 ? Math.floor(S.position) : 0;
+      clock.at = performance.now();
+      clock.playing = false;
+      player.loadVideoById(cur.videoId);
+      setTimeout(() => {
+        if (isMaster && S?.current && !S.paused && player?.getPlayerState?.() !== 1) setBlocked(true);
+      }, 3500);
+    }
+    player.setVolume(S.volume);
+    const state = player.getPlayerState();
+    if (S.paused && (state === 1 || state === 3)) player.pauseVideo();
+    if (!S.paused && state === 2) player.playVideo();
+  }
+  setInterval(() => {
+    if (!isMaster || !ytReady || !S?.current || !player?.getCurrentTime) return;
+    const cur = S.current;
+    if (playerKey !== cur.uid + ':' + cur.videoId) return;
+    const position = player.getCurrentTime() || 0;
+    clock.base = position;
+    clock.at = performance.now();
+    clock.playing = player.getPlayerState() === 1;
+    socket.emit('player:progress', { uid: cur.uid, position, duration: player.getDuration() || cur.duration || 0, playing: clock.playing });
+  }, 1000);
 
   // ------------------------------------------------------------ clock + main loop
   function curPos() {
@@ -1074,7 +1162,13 @@
 
   // ------------------------------------------------------------ socket
   const IN_OBS = !!window.obsstudio || /\bOBS\//.test(navigator.userAgent);
-  socket.on('connect', () => socket.emit('hello', { role: 'overlay', player: false, obs: IN_OBS }));
+  socket.on('connect', () => socket.emit('hello', { role: 'overlay', player: !MUTE, obs: IN_OBS }));
+  socket.on('disconnect', stopPlayback);
+  socket.on('role', ({ master }) => {
+    if (master === isMaster) return;
+    isMaster = master;
+    if (master) loadYT(); else destroyPlayer();
+  });
   socket.on('state', (st) => {
     const previousUid = S?.current?.uid;
     S = st;
@@ -1093,6 +1187,7 @@
       clock.base = Number(S.position) || 0;
       clock.at = performance.now();
     }
+    syncPlayer();
     renderLyrics(curPos());
   });
   socket.on('fx', handleFx);

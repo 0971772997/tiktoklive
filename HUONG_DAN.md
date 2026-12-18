@@ -206,7 +206,8 @@ Overlay mở được trên điện thoại cùng wifi với máy tính (máy t�
 - **Nhận bài oder mới**: tắt khi muốn ngưng nhận (overlay hiện “Ngưng nhận bài mới, hết list nhạc xuống live” — sửa chữ ở tab Giao diện).
 - **Hàng chờ**: kéo thả để đổi thứ tự; 🚀 đẩy lên đầu, ▶ phát ngay, ✕ xoá, ⛔ chặn người oder.
 - **Thêm bài (chủ phòng)**: tìm theo tên bài + tác giả để lấy lời đồng bộ từ LRCLIB.
-- Overlay không phát video YouTube. Đồng hồ nội bộ chạy lời bài hát đồng bộ hoặc trải theo lời thường nếu chỉ có plain lyrics.
+- Overlay không hiển thị video YouTube; trình phát âm thanh ẩn có thể phát nhạc, còn overlay chạy lời bài hát đồng bộ hoặc trải theo lời thường nếu chỉ có plain lyrics.
+- Có thể bật **Chỉ 1 bài: phát xong mới cho oder tiếp** trong dashboard. Khi bật, người xem không thể order bài mới trong khi bài hiện tại đang phát.
 - Tìm kiếm thêm gợi ý “music” để ưu tiên bài hát và tự bỏ qua kết quả nhận diện là phim đầy đủ, tập phim, trailer hoặc teaser (ví dụ “Tập 2”). Link YouTube dán trực tiếp là lựa chọn thủ công nên không qua bộ lọc này.
 - **Nhạc dự phòng**: tab 📀 — thêm vài bài để khi hết hàng chờ live không bị im lặng. Có người oder thì nhạc dự phòng tự nhường.
 - **Thống kê**: tab 📊 — tim, follow, xu quà, top tặng quà, lịch sử bài (bấm “+ Phát lại”). Đầu mỗi phiên live bấm **Reset thống kê phiên live**.

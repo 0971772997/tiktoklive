@@ -12,6 +12,7 @@ const user = (id, extra = {}) => ({ uniqueId: id, nickname: id, avatar: '', isMo
 
 beforeEach(() => {
   e = new Engine(memStore());
+  e.settings.oneSongAtATime = false;
   let n = 0;
   e.resolveSong = async (q) => ({ videoId: 'vid' + q.replace(/\W/g, '').slice(0, 8) + (n++ >= 0 ? '' : ''), title: q.toUpperCase() + ' (Official MV)', author: 'Ca sĩ', duration: 200, thumbnail: '', alternates: ['alt1'] });
   fx = [];
@@ -19,6 +20,18 @@ beforeEach(() => {
 });
 
 const types = () => fx.map((f) => f.type);
+
+test('chế độ một bài cùng lúc chặn order đến khi bài phát xong', async () => {
+  e.settings.oneSongAtATime = true;
+  const first = await e.onChat({ user: user('a'), text: '!sr bai mot' });
+  assert.equal(first.ok, true);
+  const second = await e.onChat({ user: user('b'), text: '!sr bai hai' });
+  assert.equal(second.ok, false);
+  assert.match(second.reason, /đợi bài này phát xong/i);
+  e.playerEnded({ uid: e.current.uid });
+  const third = await e.onChat({ user: user('b'), text: '!sr bai hai' });
+  assert.equal(third.ok, true);
+});
 
 test('oder bài đầu tiên phát ngay, bài sau vào hàng chờ', async () => {
   await e.onChat({ user: user('a'), text: '!sr bai mot' });
@@ -210,7 +223,7 @@ test('không tìm thấy lời vẫn giữ bài và đánh dấu chưa có lời
   }
 });
 
-test('tìm tên bài lấy lời, không gọi YouTube metadata hoặc phụ đề', async () => {
+test('tìm tên bài lấy lời và âm thanh YouTube, không gọi metadata hoặc phụ đề', async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (url) => {
@@ -232,18 +245,18 @@ test('tìm tên bài lấy lời, không gọi YouTube metadata hoặc phụ đ�
     assert.equal(song.videoId.startsWith('lrclib:'), true);
     assert.equal(song.title, 'Creep');
     assert.equal(song.author, 'Radiohead');
-    assert.equal(calls.length, 1);
-    assert.match(calls[0], /lrclib\.net\/api\/search/);
+    assert.ok(calls.some((url) => /lrclib\.net\/api\/search/.test(url)));
+    assert.ok(calls.some((url) => /youtube\.com\/results/.test(url)));
     assert.ok(song.lyrics?.synced);
 
     await assert.rejects(engine.resolveSong('https://youtu.be/XFkzRNyygfk'), /không nhận link YouTube/i);
-    assert.equal(calls.length, 1);
+    assert.ok(calls.length >= 2);
 
     const added = await engine.adminAdd({ song });
     assert.equal(added.ok, true);
     assert.equal(engine.current.videoId, song.videoId);
     await new Promise((resolve) => setTimeout(resolve, 20));
-    assert.ok(calls.every((url) => url.includes('lrclib.net')));
+    assert.ok(calls.every((url) => url.includes('lrclib.net') || url.includes('youtube.com')));
     assert.equal('lyrics' in engine.snapshot(), false);
   } finally {
     globalThis.fetch = originalFetch;

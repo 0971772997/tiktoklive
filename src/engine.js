@@ -1,7 +1,7 @@
 // Bộ xử lý chính: hàng chờ, lệnh chat, quà tặng, vote skip, nhạc dự phòng, thống kê
 import { EventEmitter } from 'node:events';
 import crypto from 'node:crypto';
-import { thumb } from './youtube.js';
+import { searchYouTube, thumb } from './youtube.js';
 import { cleanTitle, findLyrics, normText, searchLyrics } from './lyrics.js';
 import { DEFAULT_SETTINGS, mergeDeep, migrateSettings } from './defaults.js';
 import { DEFAULT_GIFTS } from './gifts.js';
@@ -315,10 +315,23 @@ export class Engine extends EventEmitter {
     const lim = Math.max(1, Number(maxMin) || 5);
     const maxDur = lim * 60;
     const lyrics = await findLyrics({ title: query, duration: maxDur });
+    let videoId = '';
+    let videoDuration = 0;
+    try {
+      const results = await searchYouTube(query, 12);
+      const selected = results.find((r) => !r.isLive && r.duration >= 20)
+        || results.find((r) => !r.isLive);
+      if (selected) {
+        videoId = selected.videoId;
+        videoDuration = selected.duration || 0;
+      }
+    } catch (error) {
+      this.log(`⚠ Không tìm được nhạc YouTube: ${error.message}`, 'warn');
+    }
     const title = lyrics?.track || cleanTitle(query) || query;
     const author = lyrics?.artist || '';
-    const duration = Math.min(Number(lyrics?.duration) || maxDur, maxDur);
-    const videoId = `lrclib:${crypto.createHash('sha1').update(`${title}|${author}`).digest('hex').slice(0, 16)}`;
+    const duration = Math.min(Number(lyrics?.duration) || videoDuration || maxDur, maxDur);
+    if (!videoId) videoId = `lrclib:${crypto.createHash('sha1').update(`${title}|${author}`).digest('hex').slice(0, 16)}`;
     return {
       videoId,
       title,
@@ -339,6 +352,9 @@ export class Engine extends EventEmitter {
     if (source === 'chat') {
       if (this.isBanned(user)) return this.reject(user, 'Bạn đang bị chặn oder', false);
       if (!s.acceptRequests && !isStaff) return this.reject(user, s.overlay.closedText || 'Đang ngưng nhận bài');
+      if (s.oneSongAtATime && this.current && !isHost) {
+        return this.reject(user, 'Bài đang phát — đợi bài này phát xong rồi oder tiếp nhé');
+      }
       if (!isStaff) {
         if (s.requestMode === 'follower' && !user.isFollower) return this.reject(user, 'Follow kênh để được oder nhạc nhé ❤️');
         if (s.requestMode === 'gift') {
