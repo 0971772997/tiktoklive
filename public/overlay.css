@@ -163,6 +163,7 @@ body.landscape #statusText { font-size: 46px; }
 .lyric-line { font: 800 4.2cqh var(--sans); line-height: 1.25; color: rgba(255,255,255,.42); text-shadow: 0 3px 18px rgba(0,0,0,.8); transition: color .25s, transform .25s, opacity .25s; }
 .lyric-line.prev, .lyric-line.next { opacity: .65; }
 .lyric-line.active { color: #fff; opacity: 1; transform: scale(1.04); text-shadow: 0 0 20px rgba(34,211,238,.55), 0 3px 18px rgba(0,0,0,.9); }
+.live-caption { position: absolute; left: 8%; right: 8%; bottom: 5cqh; min-height: 8cqh; display: flex; align-items: center; justify-content: center; padding: 1.2cqh 2cqw; border-radius: 1.4cqh; background: rgba(0,0,0,.72); border: 1px solid rgba(255,255,255,.12); font: 800 3.2cqh var(--sans); line-height: 1.25; color: #fff; text-shadow: 0 2px 8px #000; }
 
 .glitch { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 4; }
 .screen.swap .glitch { animation: glitch .75s steps(1) both; background: repeating-linear-gradient(0deg, rgba(34, 211, 238, .25) 0 3px, transparent 3px 9px); }

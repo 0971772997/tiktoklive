@@ -105,7 +105,6 @@
     $('dNpMeta').innerHTML = cur ? `${esc(cur.artist || cur.author || '')}${cur.requester ? ' · oder bởi <b>@' + esc(cur.requester.uniqueId) + '</b>' : ' · nhạc dự phòng'}` : 'Hàng chờ trống';
     $('dNpArt').src = cur ? thumb(cur.videoId) : 'data:,'; $('dNpArt').style.visibility = cur ? 'visible' : 'hidden';
     $('dDur').textContent = fmt(cur?.duration);
-    $('lyricOffsetValue').textContent = `${Number(S.lyricOffsetSec || 0).toFixed(2)}s`;
     $('dVotes').textContent = cur && S.voteSkip.votes ? `🗳 ${S.voteSkip.votes}/${S.voteSkip.needed}` : '';
     $('dToggle').textContent = S.paused ? '▶ Phát tiếp' : '⏸ Tạm dừng';
     if (document.activeElement !== $('dVol')) { $('dVol').value = S.volume; $('dVolV').textContent = S.volume; }
@@ -181,9 +180,6 @@
   $('dSkip').onclick = () => admin('skip');
   $('dVol').oninput = (e) => { $('dVolV').textContent = e.target.value; admin('volume', { value: +e.target.value }); };
   $('dAccept').onchange = (e) => admin('accept', { value: e.target.checked });
-  $('lyricEarlier').onclick = () => admin('lyricNudge', { value: -0.25 });
-  $('lyricLater').onclick = () => admin('lyricNudge', { value: 0.25 });
-  $('lyricReset').onclick = () => admin('lyricOffsetReset');
   $('dSeek').onclick = (e) => {
     if (!S?.current?.duration) return;
     const r = e.currentTarget.getBoundingClientRect();

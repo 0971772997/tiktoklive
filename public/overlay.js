@@ -289,8 +289,7 @@
   }
   function renderLyrics(pos) {
     const linesEl = $('lyricsLines');
-    const offset = Math.max(-10, Math.min(10, Number(S?.lyricOffsetSec) || 0));
-    pos = Math.max(0, pos - offset);
+    const captionEl = $('liveCaption');
     if (!S?.current) {
       linesEl.innerHTML = '<div class="lyric-line muted">Chọn một bài để hiển thị lời</div>';
       return;
@@ -299,6 +298,19 @@
     if (!lyrics) {
       linesEl.innerHTML = '<div class="lyric-line muted">Đang tải lời bài hát…</div>';
       return;
+    }
+    const captions = Array.isArray(S.current.captions) ? S.current.captions : [];
+    if (captions.length) {
+      let captionIndex = -1;
+      for (let i = 0; i < captions.length; i++) {
+        if (captions[i].t <= pos) captionIndex = i;
+        else break;
+      }
+      const caption = captionIndex >= 0 ? captions[captionIndex]?.text : '';
+      $('liveCaption').hidden = !caption;
+      $('liveCaption').textContent = caption || '';
+    } else {
+      $('liveCaption').hidden = true;
     }
     if (lyrics.plain) {
       const plainLines = String(lyrics.plain).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);

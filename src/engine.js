@@ -1,7 +1,7 @@
 // Bộ xử lý chính: hàng chờ, lệnh chat, quà tặng, vote skip, nhạc dự phòng, thống kê
 import { EventEmitter } from 'node:events';
 import crypto from 'node:crypto';
-import { searchYouTube, thumb } from './youtube.js';
+import { getYouTubeCaptions, searchYouTube, thumb } from './youtube.js';
 import { cleanTitle, findLyrics, normText, searchLyrics } from './lyrics.js';
 import { DEFAULT_SETTINGS, mergeDeep, migrateSettings } from './defaults.js';
 import { DEFAULT_GIFTS } from './gifts.js';
@@ -145,17 +145,12 @@ export class Engine extends EventEmitter {
 
   snapshot() {
     const cur = this.current;
-    const lyricKey = cur ? `${cur.title || ''}|${cur.author || ''}` : '';
-    const lyricOffsetSec = cur
-      ? (Number(this.settings.lyricOffsets?.[lyricKey]) || 0) + (Number(this.settings.lyricOffsetSec) || 0)
-      : (Number(this.settings.lyricOffsetSec) || 0);
     return {
       current: this.pub(cur),
       queue: this.queue.map((s) => this.pub(s)),
       paused: this.paused,
       volume: this.volume,
       position: this.position,
-      lyricOffsetSec,
       accepting: this.settings.acceptRequests,
       requestCmd: this.settings.commands.request[0] || '!sr',
       cmds: { skip: this.settings.commands.skip[0] || '', remove: this.settings.commands.remove[0] || '', queue: this.settings.commands.queue[0] || '' },
@@ -325,6 +320,7 @@ export class Engine extends EventEmitter {
     const lyrics = await findLyrics({ title: query, duration: maxDur });
     let videoId = '';
     let videoDuration = 0;
+    let captions = null;
     try {
       const results = await searchYouTube(query, 12);
       const selected = results.find((r) => !r.isLive && r.duration >= 20)
@@ -332,6 +328,7 @@ export class Engine extends EventEmitter {
       if (selected) {
         videoId = selected.videoId;
         videoDuration = selected.duration || 0;
+        captions = await getYouTubeCaptions(selected.videoId);
       }
     } catch (error) {
       this.log(`⚠ Không tìm được nhạc YouTube: ${error.message}`, 'warn');
@@ -347,6 +344,7 @@ export class Engine extends EventEmitter {
       duration,
       thumbnail: '',
       lyrics: lyrics || { track: title, artist: author, duration, synced: null, plain: null, approx: false },
+      captions,
       alternates: []
     };
   }
@@ -706,26 +704,6 @@ export class Engine extends EventEmitter {
       case 'toggle': this.paused = !this.paused; if (!this.current) this.playNext('idle'); break;
       case 'volume': this.volume = Math.max(0, Math.min(100, Number(p.value) || 0)); break;
       case 'seek': this.position = Math.max(0, Number(p.value) || 0); this.changed(); return;
-      case 'lyricNudge': {
-        if (!this.current) return;
-        const key = `${this.current.title || ''}|${this.current.author || ''}`;
-        this.settings.lyricOffsets ||= {};
-        const current = Number(this.settings.lyricOffsets[key]) || 0;
-        const delta = Math.max(-1, Math.min(1, Number(p.value) || 0));
-        this.settings.lyricOffsets[key] = Math.max(-10, Math.min(10, current + delta));
-        this.saveSettings();
-        this.changed();
-        return;
-      }
-      case 'lyricOffsetReset': {
-        if (!this.current) return;
-        const key = `${this.current.title || ''}|${this.current.author || ''}`;
-        this.settings.lyricOffsets ||= {};
-        delete this.settings.lyricOffsets[key];
-        this.saveSettings();
-        this.changed();
-        return;
-      }
       case 'remove': this.queue = this.queue.filter((s) => s.uid !== p.uid); break;
       case 'top': { const s = this.findSong(p.uid); if (s) this.boostSong(s, HOST, 'admin'); return; }
       case 'playnow': { const s = this.findSong(p.uid); if (s) this.playNowSong(s, HOST, 'admin'); return; }
@@ -780,7 +758,6 @@ export class Engine extends EventEmitter {
     for (const k of ['recentBlockMin', 'maxPerUser', 'maxQueue', 'maxDurationMin', 'userCooldownSec', 'voteSkipNeeded', 'requestMinCoins', 'port']) {
       next[k] = Math.max(0, Number(next[k]) || 0);
     }
-    next.lyricOffsetSec = Math.max(-10, Math.min(10, Number(next.lyricOffsetSec) || 0));
     for (const k of Object.keys(next.gifts)) next.gifts[k].coins = Math.max(0, Number(next.gifts[k].coins) || 0);
     next.seats.rows = Math.max(1, Math.min(4, Math.round(Number(next.seats.rows) || 3)));
     next.seats.idleSec = Math.max(10, Math.min(3600, Number(next.seats.idleSec) || 30));
